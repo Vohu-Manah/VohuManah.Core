@@ -17,6 +17,7 @@ import { ColorSchemeProvider, useColorScheme } from '@/app/context/ColorSchemeCo
 import { RedirectProvider } from '@/app/context/RedirectContext';
 import MainLayout from '@/app/components/layout/MainLayout';
 import LoginPage from '@/app/pages/LoginPage';
+import AuthenticatorPage from '@/app/pages/AuthenticatorPage';
 import DashboardPage from '@/app/pages/DashboardPage';
 import ProtectedRoute from '@/app/components/common/ProtectedRoute';
 import BooksPage from '@/app/pages/BooksPage';
@@ -47,6 +48,14 @@ const router = createHashRouter([
   {
     path: '/login',
     element: <LoginPage />,
+  },
+  {
+    path: '/authenticator',
+    element: (
+      <ProtectedRoute>
+        <AuthenticatorPage />
+      </ProtectedRoute>
+    ),
   },
   {
     path: '/',
@@ -90,14 +99,14 @@ const router = createHashRouter([
 
 function ThemedApp() {
   const { colorScheme } = useColorScheme();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, authenticatorSetupRequired } = useAuth();
 
 
   const [dynamicTheme, setDynamicTheme] = useState(() => createMantineTheme(theme, DEFAULT_THEME.primary));
 
   useEffect(() => {
     let cancelled = false;
-    if (isAuthenticated) {
+    if (isAuthenticated && !authenticatorSetupRequired) {
       settingsService.getUserSettings()
         .then((s) => {
           if (cancelled) return;
@@ -117,7 +126,7 @@ function ThemedApp() {
       cancelled = true;
       window.removeEventListener('theme-colors-changed', onThemeChange);
     };
-  }, [isAuthenticated]);
+  }, [isAuthenticated, authenticatorSetupRequired]);
 
   return (
     <MantineProvider theme={dynamicTheme} defaultColorScheme={colorScheme} forceColorScheme={colorScheme}>

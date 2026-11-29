@@ -73,6 +73,7 @@ export function toApiError(error: unknown): ApiError {
       message: payload?.detail ?? payload?.errorMessage ?? payload?.title ?? axiosError.message,
       title: payload?.title,
       detail: payload?.detail,
+      code: payload?.code,
       errors: normalizeErrors(payload?.errors),
       raw: payload,
     };

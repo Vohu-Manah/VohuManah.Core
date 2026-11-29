@@ -17,10 +17,10 @@ const UserSettingsContext = createContext<UserSettingsContextValue | undefined>(
 export function UserSettingsProvider({ children }: { children: ReactNode }) {
   const [userSettings, setUserSettings] = useState<UserSettings | null>(null);
   const [loading, setLoading] = useState(false);
-  const { isAuthenticated, loading: authLoading } = useAuth();
+  const { isAuthenticated, loading: authLoading, authenticatorSetupRequired } = useAuth();
 
   const loadUserSettings = useCallback(async () => {
-    if (!isAuthenticated) {
+    if (!isAuthenticated || authenticatorSetupRequired) {
       setUserSettings(null);
       setLoading(false);
       return;
@@ -36,7 +36,7 @@ export function UserSettingsProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, authenticatorSetupRequired]);
 
   useEffect(() => {
     if (!authLoading) {
@@ -45,7 +45,7 @@ export function UserSettingsProvider({ children }: { children: ReactNode }) {
     }
     
 
-  }, [isAuthenticated, authLoading, loadUserSettings]);
+  }, [isAuthenticated, authLoading, authenticatorSetupRequired, loadUserSettings]);
 
   const value = useMemo<UserSettingsContextValue>(
     () => ({

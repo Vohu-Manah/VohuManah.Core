@@ -4,7 +4,7 @@ import { useForm } from '@mantine/form';
 import { userService } from '@/app/services/library/userService';
 import { appMessage } from '@/app/messages/appMessages';
 import { handleApiError } from '@/app/helpers/errorHandler';
-import { isNotEmpty } from '@mantine/form';
+import { useAuth } from '@/app/context/AuthContext';
 
 const validatePassword = (value: string): string | null => {
   if (!value) {
@@ -29,15 +29,14 @@ const validatePassword = (value: string): string | null => {
 
 export default function ChangePasswordSection() {
   const [loading, setLoading] = useState(false);
+  const { refreshProfile } = useAuth();
 
   const form = useForm({
     initialValues: {
-      currentPassword: '',
       newPassword: '',
       confirmPassword: '',
     },
     validate: {
-      currentPassword: isNotEmpty('رمز عبور فعلی الزامی است'),
       newPassword: validatePassword,
       confirmPassword: (value, values) =>
         value !== values.newPassword ? 'رمز عبور جدید و تکرار آن باید یکسان باشند' : null,
@@ -49,11 +48,11 @@ export default function ChangePasswordSection() {
       try {
         setLoading(true);
         await userService.changePassword({
-          currentPassword: form.values.currentPassword,
           newPassword: form.values.newPassword,
         });
         appMessage.success('رمز عبور با موفقیت تغییر یافت');
         form.reset();
+        await refreshProfile();
       } catch (error) {
         handleApiError(error, 'خطا در تغییر رمز عبور');
       } finally {
@@ -66,14 +65,6 @@ export default function ChangePasswordSection() {
     <Card withBorder>
       <Stack gap="md">
         <Title order={4}>تغییر رمز عبور</Title>
-
-        <PasswordInput
-          label="رمز عبور فعلی"
-          withAsterisk
-          dir="ltr"
-          className="password-input-ltr" 
-          {...form.getInputProps('currentPassword')}
-        />
 
         <PasswordInput
           label="رمز عبور جدید"

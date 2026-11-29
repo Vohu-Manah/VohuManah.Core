@@ -45,7 +45,9 @@ internal static class LibrarySeedData
                 UserName = "admin",
                 Password = AdminPasswordHash,
                 Name = "admin",
-                LastName = "admin"
+                LastName = "admin",
+                IsAuthenticatorEnabled = false,
+                MustChangePassword = true
             });
     }
 

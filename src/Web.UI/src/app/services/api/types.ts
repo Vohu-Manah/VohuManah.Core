@@ -4,6 +4,7 @@ export type ProblemDetails = {
   status?: number;
   detail?: string;
   errorMessage?: string;
+  code?: string;
   errors?: Record<string, string[]>;
 };
 
@@ -12,6 +13,7 @@ export type ApiError = {
   message: string;
   title?: string;
   detail?: string;
+  code?: string;
   errors?: Record<string, string[]>;
   raw?: unknown;
 };

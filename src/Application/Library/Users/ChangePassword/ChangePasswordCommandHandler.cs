@@ -23,13 +23,15 @@ internal sealed class ChangePasswordCommandHandler(
             return Result.Failure(UserErrors.NotFound(command.UserId));
         }
 
-        if (!passwordHasher.Verify(command.CurrentPassword, user.Password))
+        if (!string.IsNullOrWhiteSpace(command.CurrentPassword)
+            && !passwordHasher.Verify(command.CurrentPassword, user.Password))
         {
             return Result.Failure(Error.Validation("Users.InvalidCurrentPassword", "رمز عبور فعلی صحیح نیست"));
         }
 
         string newPasswordHash = passwordHasher.Hash(command.NewPassword);
         user.Password = newPasswordHash;
+        user.MustChangePassword = false;
 
         await dbContext.SaveChangesAsync(cancellationToken);
 

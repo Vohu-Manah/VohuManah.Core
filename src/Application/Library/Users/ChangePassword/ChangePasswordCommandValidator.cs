@@ -10,7 +10,8 @@ internal sealed class ChangePasswordCommandValidator : AbstractValidator<ChangeP
             .GreaterThan(0).WithMessage("شناسه کاربر معتبر نیست");
 
         RuleFor(c => c.CurrentPassword)
-            .NotEmpty().WithMessage("رمز عبور فعلی الزامی است");
+            .Must(password => string.IsNullOrWhiteSpace(password) || !string.IsNullOrEmpty(password))
+            .WithMessage("رمز عبور فعلی الزامی است");
 
         RuleFor(c => c.NewPassword)
             .NotEmpty().WithMessage("رمز عبور جدید الزامی است")

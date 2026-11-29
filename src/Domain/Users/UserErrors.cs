@@ -31,5 +31,17 @@ public static class UserErrors
     public static readonly Error CannotDeleteLastUser = Error.Failure(
         "Users.CannotDeleteLastUser",
         "نمی توان آخرین کاربر را حذف کرد");
+
+    public static readonly Error InvalidResetCode = Error.Validation(
+        "Users.InvalidResetCode",
+        "کد بازیابی رمز عبور نامعتبر یا منقضی شده است");
+
+    public static readonly Error AuthenticatorRequired = Error.Validation(
+        "Users.AuthenticatorRequired",
+        "برای بازیابی رمز عبور ابتدا باید احراز هویت دو مرحله\u200Cای را فعال کنید");
+
+    public static readonly Error ResetCodeExpired = Error.Validation(
+        "Users.ResetCodeExpired",
+        "کد بازیابی رمز عبور منقضی شده است");
 }
 

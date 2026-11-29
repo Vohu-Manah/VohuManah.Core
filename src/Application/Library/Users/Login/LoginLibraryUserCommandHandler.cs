@@ -37,6 +37,14 @@ internal sealed class LoginLibraryUserCommandHandler(
 
         string token = await tokenProvider.CreateAsync(user, cancellationToken);
 
+        bool enforce = configuration.GetValue<bool>("Authenticator:Enforce", true);
+
+        bool hasConfiguredAuthenticator = await dbContext.UserAuthenticators
+            .AnyAsync(a => a.UserId == user.Id && a.IsConfirmed, cancellationToken);
+
+        bool setupRequired = enforce && !user.IsAuthenticatorEnabled && !hasConfiguredAuthenticator;
+        bool requiresTwoFactor = user.IsAuthenticatorEnabled;
+
         int refreshDays = configuration.GetValue<int>("Jwt:RefreshTokenDays", 7);
 
         RefreshToken refresh = new RefreshToken
@@ -48,13 +56,34 @@ internal sealed class LoginLibraryUserCommandHandler(
         dbContext.RefreshTokens.Add(refresh);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        LoginLibraryUserResponse response = new LoginLibraryUserResponse
+        LoginLibraryUserResponse response;
+
+        if (requiresTwoFactor)
         {
-            UserName = user.UserName,
-            FullName = $"{user.Name} {user.LastName}",
-            AccessToken = token,
-            RefreshToken = refresh.Token
-        };
+            string challengeToken = await tokenProvider.CreateTwoFactorChallengeAsync(user, cancellationToken);
+            response = new LoginLibraryUserResponse
+            {
+                UserName = user.UserName,
+                FullName = $"{user.Name} {user.LastName}",
+                AccessToken = challengeToken,
+                RefreshToken = null,
+                AuthenticatorSetupRequired = false,
+                RequiresTwoFactor = true,
+                MustChangePassword = user.MustChangePassword
+            };
+        }
+        else
+        {
+            response = new LoginLibraryUserResponse
+            {
+                UserName = user.UserName,
+                FullName = $"{user.Name} {user.LastName}",
+                AccessToken = token,
+                RefreshToken = refresh.Token,
+                AuthenticatorSetupRequired = setupRequired,
+                MustChangePassword = user.MustChangePassword
+            };
+        }
 
         return Result.Success(response);
     }

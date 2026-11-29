@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #pragma warning disable CA1814 // Prefer jagged arrays over multidimensional
 
-namespace VohuManah.Infrastructure.Migrations
+namespace VohuManah.Infrastructure.Database.Migrations
 {
     /// <inheritdoc />
     public partial class InitialLibraryDatabase : Migration
@@ -119,7 +119,9 @@ namespace VohuManah.Infrastructure.Migrations
                     Name = table.Column<string>(type: "nvarchar(25)", maxLength: 25, nullable: false),
                     LastName = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
                     Email = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    PhoneNumber = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: true)
+                    PhoneNumber = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: true),
+                    IsAuthenticatorEnabled = table.Column<bool>(type: "bit", nullable: false),
+                    MustChangePassword = table.Column<bool>(type: "bit", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -154,6 +156,24 @@ namespace VohuManah.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "PasswordResetToken",
+                schema: "dbo",
+                columns: table => new
+                {
+                    Id = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    UserId = table.Column<long>(type: "bigint", nullable: false),
+                    TokenHash = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    ExpiresAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    UsedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    CreatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_PasswordResetToken", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "PublicationType",
                 schema: "dbo",
                 columns: table => new
@@ -185,6 +205,23 @@ namespace VohuManah.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Publisher", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "RecoveryCode",
+                schema: "dbo",
+                columns: table => new
+                {
+                    Id = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    UserId = table.Column<long>(type: "bigint", nullable: false),
+                    CodeHash = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    CreatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    UsedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_RecoveryCode", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -245,6 +282,27 @@ namespace VohuManah.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Subject", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "UserAuthenticator",
+                schema: "dbo",
+                columns: table => new
+                {
+                    Id = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    UserId = table.Column<long>(type: "bigint", nullable: false),
+                    EncryptedSecret = table.Column<string>(type: "nvarchar(512)", maxLength: 512, nullable: false),
+                    IsConfirmed = table.Column<bool>(type: "bit", nullable: false),
+                    CreatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    ConfirmedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    LastUsedTimeStep = table.Column<long>(type: "bigint", nullable: true),
+                    FailedAttempts = table.Column<int>(type: "int", nullable: false),
+                    LockedUntilUtc = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_UserAuthenticator", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -535,8 +593,8 @@ namespace VohuManah.Infrastructure.Migrations
             migrationBuilder.InsertData(
                 schema: "dbo",
                 table: "LibraryUsers",
-                columns: new[] { "Id", "Email", "LastName", "Name", "Password", "PhoneNumber", "UserName" },
-                values: new object[] { 1L, null, "admin", "admin", "B72630E65EBAF5703AF3D872A4F008B035986560678A79487AF07CA95E49B32F-B71140CC10ACF98071341D1161E158DB", null, "admin" });
+                columns: new[] { "Id", "Email", "IsAuthenticatorEnabled", "LastName", "MustChangePassword", "Name", "Password", "PhoneNumber", "UserName" },
+                values: new object[] { 1L, null, false, "admin", true, "admin", "B72630E65EBAF5703AF3D872A4F008B035986560678A79487AF07CA95E49B32F-B71140CC10ACF98071341D1161E158DB", null, "admin" });
 
             migrationBuilder.InsertData(
                 schema: "dbo",
@@ -1205,6 +1263,12 @@ namespace VohuManah.Infrastructure.Migrations
                 columns: new[] { "ParentId", "DisplayOrder" });
 
             migrationBuilder.CreateIndex(
+                name: "IX_PasswordResetToken_UserId",
+                schema: "dbo",
+                table: "PasswordResetToken",
+                column: "UserId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Publication_JournalNo",
                 schema: "dbo",
                 table: "Publication",
@@ -1253,10 +1317,23 @@ namespace VohuManah.Infrastructure.Migrations
                 column: "Year");
 
             migrationBuilder.CreateIndex(
+                name: "IX_RecoveryCode_UserId",
+                schema: "dbo",
+                table: "RecoveryCode",
+                column: "UserId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_RolePermission_RoleId_EndpointName",
                 schema: "dbo",
                 table: "RolePermission",
                 columns: new[] { "RoleId", "EndpointName" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_UserAuthenticator_UserId",
+                schema: "dbo",
+                table: "UserAuthenticator",
+                column: "UserId",
                 unique: true);
 
             migrationBuilder.CreateIndex(
@@ -1296,8 +1373,9 @@ BEGIN
         N' WITH INIT, STATS = 10';
     EXEC(@sqlBackup);
 END;
-");
 
+");
+        
         migrationBuilder.Sql($@"CREATE OR ALTER PROCEDURE dbo.usp_MaintainDatabase
 AS
 BEGIN
@@ -1359,11 +1437,10 @@ BEGIN
         (SELECT recovery_model_desc FROM sys.databases WHERE name = @dbName) AS recovery_model,
         (SELECT COUNT(*) FROM sys.dm_db_index_physical_stats(DB_ID(), NULL, NULL, NULL, 'LIMITED') WHERE page_count >= 1000 AND avg_fragmentation_in_percent > 20) AS remaining_fragmented;
 END;
-");
-}
 
-        
-                
+");
+        }
+
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
@@ -1384,7 +1461,15 @@ END;
                 schema: "dbo");
 
             migrationBuilder.DropTable(
+                name: "PasswordResetToken",
+                schema: "dbo");
+
+            migrationBuilder.DropTable(
                 name: "Publication",
+                schema: "dbo");
+
+            migrationBuilder.DropTable(
+                name: "RecoveryCode",
                 schema: "dbo");
 
             migrationBuilder.DropTable(
@@ -1397,6 +1482,10 @@ END;
 
             migrationBuilder.DropTable(
                 name: "Settings",
+                schema: "dbo");
+
+            migrationBuilder.DropTable(
+                name: "UserAuthenticator",
                 schema: "dbo");
 
             migrationBuilder.DropTable(

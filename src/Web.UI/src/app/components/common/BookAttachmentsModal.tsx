@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { getErrorMessage } from '@/app/helpers/errorHandler';
+import { getErrorParts } from '@/app/helpers/errorHandler';
 import {
   Modal,
   Stack,
@@ -110,7 +110,8 @@ export default function BookAttachmentsModal({ opened, onClose, bookId }: Props)
         setUploading(false);
       }, 500);
     } catch (error) {
-      appMessage.error(getErrorMessage(error, 'خطا در آپلود فایل'));
+      const errParts = getErrorParts(error, 'خطا در آپلود فایل');
+      appMessage.error(errParts.title, errParts.detail);
       setUploadProgress(0);
     } finally {
       setUploading(false);

@@ -18,6 +18,9 @@ public sealed class CsrfMiddleware : IMiddleware
     {
         "/library/users/login",
         "/library/users/refresh-token",
+        "/library/users/request-password-reset",
+        "/library/users/verify-password-reset-code",
+        "/library/users/reset-password",
         "/library/human-verify",
         "/library/attachments",
         "/library/backup/restore"
@@ -32,6 +35,8 @@ public sealed class CsrfMiddleware : IMiddleware
         {
             var cookieToken = context.Request.Cookies[CsrfToken.CookieName];
             var headerToken = context.Request.Headers[CsrfToken.HeaderName].FirstOrDefault();
+            if (!string.IsNullOrEmpty(headerToken))
+                headerToken = Uri.UnescapeDataString(headerToken);
 
             var valid = false;
             if (!string.IsNullOrEmpty(cookieToken) && !string.IsNullOrEmpty(headerToken))

@@ -56,6 +56,12 @@ apiClient.interceptors.response.use(
     }
 
     if (!originalConfig.skipErrorHandling) {
+      if (axiosError.code === 'AUTHENTICATOR_SETUP_REQUIRED') {
+        if (typeof window !== 'undefined' && window.location.hash !== '#/authenticator') {
+          window.location.hash = '#/authenticator';
+        }
+        return Promise.reject(axiosError);
+      }
       handleApiError(axiosError, 'خطا در انجام عملیات');
     }
 

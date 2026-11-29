@@ -31,7 +31,8 @@ internal sealed class CreateLibraryUserCommandHandler(
             UserName = command.UserName,
             Password = passwordHash,
             Name = command.Name,
-            LastName = command.LastName
+            LastName = command.LastName,
+            MustChangePassword = true
         };
 
         users.Add(user);
