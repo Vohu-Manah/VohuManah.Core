@@ -41,7 +41,9 @@ internal sealed class GetCurrentUserProfileQueryHandler(
             FullName = $"{user.Name} {user.LastName}".Trim(),
             Email = user.Email,
             PhoneNumber = user.PhoneNumber,
-            Permissions = permissions
+            Permissions = permissions,
+            IsAuthenticatorEnabled = user.IsAuthenticatorEnabled,
+            MustChangePassword = user.MustChangePassword
         };
 
         return Result.Success(response);

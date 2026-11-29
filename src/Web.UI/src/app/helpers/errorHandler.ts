@@ -40,35 +40,101 @@ export function getStatusMessage(status: number | undefined): string | null {
 
 export function getErrorMessage(error: unknown, fallback = 'خطای نامشخص'): string {
   if (error && typeof error === 'object') {
-    const err = error as { message?: unknown; detail?: unknown; title?: unknown; status?: unknown };
+    const raw = (error as { response?: { data?: unknown }; message?: unknown; detail?: unknown; title?: unknown; status?: unknown });
 
-    
-    if (typeof err.detail === 'string' && err.detail.trim()) {
-      return err.detail;
+    const responseData = raw.response?.data;
+    const problem = (typeof responseData === 'object' && responseData !== null ? responseData : {}) as {
+      detail?: unknown;
+      errorMessage?: unknown;
+      title?: unknown;
+      message?: unknown;
+    };
+
+    if (typeof problem.detail === 'string' && problem.detail.trim()) {
+      return problem.detail;
+    }
+    if (typeof problem.errorMessage === 'string' && problem.errorMessage.trim()) {
+      return problem.errorMessage;
     }
 
-    
-    const message = typeof err.message === 'string' ? err.message.trim() : '';
+    if (typeof raw.detail === 'string' && raw.detail.trim()) {
+      return raw.detail;
+    }
+
+    const message = typeof raw.message === 'string' ? raw.message.trim() : '';
     if (message && !AXIOS_GENERIC.test(message)) {
       return message;
     }
 
-    
-    const status = typeof err.status === 'number' ? err.status : undefined;
+    const status = typeof raw.status === 'number' ? raw.status : undefined;
     const statusMessage = getStatusMessage(status);
     if (statusMessage) {
       return statusMessage;
     }
 
-    
-    if (typeof err.title === 'string' && err.title.trim()) {
-      return err.title;
+    if (typeof raw.title === 'string' && raw.title.trim()) {
+      return raw.title;
+    }
+    const problemTitle = typeof problem.title === 'string' && problem.title.trim() ? problem.title : '';
+    if (problemTitle) {
+      return problemTitle;
     }
     if (message) {
       return message;
     }
   }
   return fallback;
+}
+
+export function getErrorParts(error: unknown, fallback = 'خطای نامشخص'): { title: string; detail: string } {
+  if (error && typeof error === 'object') {
+    const raw = (error as { response?: { data?: unknown }; message?: unknown; detail?: unknown; title?: unknown; status?: unknown });
+
+    const responseData = raw.response?.data;
+    const problem = (typeof responseData === 'object' && responseData !== null ? responseData : {}) as {
+      detail?: unknown;
+      errorMessage?: unknown;
+      title?: unknown;
+      message?: unknown;
+      status?: unknown;
+    };
+
+    let detail = typeof problem.detail === 'string' ? problem.detail.trim() : '';
+    if (detail) {
+      const status = typeof problem.status === 'number' ? problem.status : typeof raw.status === 'number' ? raw.status : undefined;
+      const statusMessage = getStatusMessage(status);
+      const title = statusMessage ?? (typeof problem.title === 'string' ? problem.title : '');
+      return { title: title || fallback, detail };
+    }
+
+    if (typeof problem.errorMessage === 'string' && problem.errorMessage.trim()) {
+      detail = problem.errorMessage;
+    } else if (typeof raw.detail === 'string' && raw.detail.trim()) {
+      detail = raw.detail;
+    } else if (typeof raw.title === 'string' && raw.title.trim()) {
+      detail = raw.title;
+    }
+
+    if (detail) {
+      const status = typeof raw.status === 'number' ? raw.status : undefined;
+      const statusMessage = getStatusMessage(status);
+      return { title: statusMessage ?? fallback, detail };
+    }
+
+    const message = typeof raw.message === 'string' ? raw.message.trim() : '';
+    if (message && !AXIOS_GENERIC.test(message)) {
+      const status = typeof raw.status === 'number' ? raw.status : undefined;
+      const statusMessage = getStatusMessage(status);
+      return { title: statusMessage ?? fallback, detail: message };
+    }
+
+    const status = typeof raw.status === 'number' ? raw.status : undefined;
+    const statusMessage = getStatusMessage(status);
+    if (statusMessage) {
+      return { title: statusMessage, detail: '' };
+    }
+  }
+  return { title: fallback, detail: '' };
 }
 
 export function handleApiError(error: unknown, defaultMessage = 'خطا در انجام عملیات') {

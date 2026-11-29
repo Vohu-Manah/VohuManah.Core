@@ -10,5 +10,7 @@ public sealed record UserProfileResponse
     public string? Email { get; init; }
     public string? PhoneNumber { get; init; }
     public List<string> Permissions { get; init; } = [];
+    public bool IsAuthenticatorEnabled { get; init; }
+    public bool MustChangePassword { get; init; }
 }
 

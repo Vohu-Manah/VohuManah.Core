@@ -35,8 +35,6 @@ app.UseCors("CorsPolicy");
 
 app.UseUploads();
 
-app.UseCookieTokenAuthentication();
-
 app.UseRequestLimits();
 
 app.UseCookieTokenAuthentication();
@@ -46,6 +44,8 @@ app.UseCsrfProtection();
 app.UseAuthentication();
 
 app.UseAuthorization();
+
+app.UseMfaSetupGate();
 
 if (app.Environment.IsDevelopment())
 {

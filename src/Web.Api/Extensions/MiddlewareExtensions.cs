@@ -47,4 +47,11 @@ public static class MiddlewareExtensions
 
         return app;
     }
+
+    public static IApplicationBuilder UseMfaSetupGate(this IApplicationBuilder app)
+    {
+        app.UseMiddleware<MfaSetupGateMiddleware>();
+
+        return app;
+    }
 }

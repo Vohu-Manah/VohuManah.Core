@@ -20,7 +20,7 @@ internal sealed class Upload : BaseEndpoint
         {
             if (!request.HasFormContentType)
             {
-                return Results.BadRequest("Ù†ÙˆØ¹ Ø¨Ø§ÛŒØ¯ Ø§Ø² multipart/form-data");
+                return Results.BadRequest("نوع باید از multipart/form-data باشد");
             }
 
             IFormCollection form = await request.ReadFormAsync(cancellationToken);
@@ -29,7 +29,7 @@ internal sealed class Upload : BaseEndpoint
                 !form.TryGetValue("entityId", out var entityId) ||
                 form.Files.Count == 0)
             {
-                return Results.BadRequest("ÙˆØ±ÙˆØ¯ÛŒ Ù†Ø§Ù‚Øµ Ø§Ø³Øª");
+                return Results.BadRequest("ورودی ناقص است");
             }
 
             IFormFile file = form.Files[0];
@@ -44,7 +44,7 @@ internal sealed class Upload : BaseEndpoint
 
             if (!long.TryParse(entityId, out long entityIdLong))
             {
-                return Results.BadRequest("Ø´Ù†Ø§Ø³Ù‡ Ù†Ø§Ù…Ø¹ØªØ¨Ø±");
+                return Results.BadRequest("شناسه نامعتبر");
             }
 
             await using Stream fileStream = file.OpenReadStream();

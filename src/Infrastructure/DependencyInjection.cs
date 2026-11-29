@@ -51,6 +51,11 @@ public static class DependencyInjection
 
         services.AddScoped<VohuManah.Application.Abstractions.DatabaseBackup.IBackupService, DatabaseBackupService>();
         services.AddSingleton<VohuManah.Application.Abstractions.HumanVerification.IHumanVerificationService, HumanVerificationService>();
+        services.AddScoped<VohuManah.Application.Abstractions.Authenticator.ITotpService, VohuManah.Infrastructure.Authenticator.TotpService>();
+        services.AddScoped<VohuManah.Application.Abstractions.Authenticator.ISecretProtector, VohuManah.Infrastructure.Authenticator.SecretProtector>();
+        services.AddScoped<VohuManah.Application.Abstractions.Authenticator.IRecoveryCodeService, VohuManah.Infrastructure.Authenticator.RecoveryCodeService>();
+        services.AddScoped<VohuManah.Application.Abstractions.Authenticator.IResetTokenService, VohuManah.Infrastructure.Authenticator.ResetTokenService>();
+        services.AddScoped<VohuManah.Application.Abstractions.Authenticator.IAuthenticatorService, VohuManah.Infrastructure.Authenticator.AuthenticatorService>();
         services.AddHostedService<DailyBackupJob>();
         services.AddHostedService<BackupCleanupJob>();
         services.AddHostedService<Database.Maintenance.DatabaseMaintenanceJob>();

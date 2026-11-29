@@ -1,5 +1,5 @@
 import { apiClient } from '@/app/services/api/client';
-import type { LibraryUser, CreateUserRequest, UpdateUserRequest } from '@/app/models/user';
+import type { LibraryUser, UserProfile, CreateUserRequest, UpdateUserRequest } from '@/app/models/user';
 
 export const userService = {
   getAll: async (): Promise<LibraryUser[]> => {
@@ -37,12 +37,12 @@ export const userService = {
     await apiClient.put('/library/users/profile', data);
   },
 
-  changePassword: async (data: { currentPassword: string; newPassword: string }): Promise<void> => {
+  changePassword: async (data: { currentPassword?: string; newPassword: string }): Promise<void> => {
     await apiClient.put('/library/users/change-password', data);
   },
 
-  getCurrentProfile: async (): Promise<{ id: number; userName: string; name: string; lastName: string; fullName: string; email?: string; phoneNumber?: string; permissions?: string[] }> => {
-    const response = await apiClient.get<{ id: number; userName: string; name: string; lastName: string; fullName: string; email?: string; phoneNumber?: string; permissions?: string[] }>('/library/users/profile');
+  getCurrentProfile: async (): Promise<UserProfile> => {
+    const response = await apiClient.get<UserProfile>('/library/users/profile');
     return response.data;
   },
 };

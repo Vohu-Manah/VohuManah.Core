@@ -44,6 +44,9 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<UserRole> UserRoles { get; set; }
     public DbSet<RolePermission> RolePermissions { get; set; }
     public DbSet<RefreshToken> RefreshTokens { get; set; }
+    public DbSet<UserAuthenticator> UserAuthenticators { get; set; }
+    public DbSet<RecoveryCode> RecoveryCodes { get; set; }
+    public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
     public DbSet<Attachment> Attachments { get; set; }
     public DbSet<UserSettings> UserSettings { get; set; }
     public DbSet<AppInfo> AppInfos { get; set; }

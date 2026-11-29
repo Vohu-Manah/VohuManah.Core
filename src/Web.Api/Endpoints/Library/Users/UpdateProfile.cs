@@ -16,12 +16,12 @@ internal sealed class UpdateProfile : BaseEndpoint
     public override void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPut("library/users/profile", async (
-            HttpContext httpContext,
             Request request,
+            ClaimsPrincipal user,
             ICommandHandler<UpdateUserProfileCommand> handler,
             CancellationToken cancellationToken) =>
         {
-            var userIdClaim = httpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (string.IsNullOrEmpty(userIdClaim) || !long.TryParse(userIdClaim, out var userId))
             {
                 return CustomResults.Problem(

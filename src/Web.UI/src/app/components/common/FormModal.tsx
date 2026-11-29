@@ -38,7 +38,7 @@ export function FormModal({
               {cancelLabel}
             </Button>
             {onSubmit && (
-              <Button type="submit" loading={loading}>
+              <Button type="submit" loading={loading} color="#000">
                 {submitLabel}
               </Button>
             )}

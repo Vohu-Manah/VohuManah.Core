@@ -14,16 +14,16 @@ internal sealed class GetCurrentProfile : BaseEndpoint
     public override void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapGet("library/users/profile", async (
-            HttpContext httpContext,
+            ClaimsPrincipal user,
             IQueryHandler<GetCurrentUserProfileQuery, UserProfileResponse> handler,
             CancellationToken cancellationToken) =>
         {
-            var userIdClaim = httpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (string.IsNullOrEmpty(userIdClaim) || !long.TryParse(userIdClaim, out var userId))
             {
                 return CustomResults.Problem(
-                    title: "Ø®Ø·Ø§ Ø¯Ø± Ø§Ø­Ø±Ø§Ø² Ù‡ÙˆÛŒØª",
-                    detail: "Ø´Ù†Ø§Ø³Ù‡ Ú©Ø§Ø±Ø¨Ø± ÛŒØ§ÙØª Ù†Ø´Ø¯");
+                    title: "خطا در احراز هویت",
+                    detail: "شناسه کاربر یافت نشد");
             }
 
             var query = new GetCurrentUserProfileQuery(userId);

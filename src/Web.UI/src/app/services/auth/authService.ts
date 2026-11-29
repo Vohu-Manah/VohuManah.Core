@@ -11,6 +11,11 @@ export type LoginRequest = {
 export type LoginResponse = {
   userName: string;
   fullName: string;
+  authenticatorSetupRequired?: boolean;
+  requiresTwoFactor?: boolean;
+  mustChangePassword?: boolean;
+  accessToken?: string;
+  refreshToken?: string;
 };
 
 export async function login(payload: LoginRequest): Promise<LoginResponse> {
@@ -26,10 +31,30 @@ export async function login(payload: LoginRequest): Promise<LoginResponse> {
   }
 }
 
+export async function verifyTotp(challengeToken: string, code: string): Promise<LoginResponse> {
+  try {
+    const response = await rawClient.post<LoginResponse>('/library/users/login/verify-totp', {
+      challengeToken,
+      code,
+    });
+    setAuthMetadata({
+      userName: response.data.userName,
+      fullName: response.data.fullName,
+    });
+    return response.data;
+  } catch (error) {
+    throw toApiError(error);
+  }
+}
+
 export async function refresh(): Promise<LoginResponse> {
   try {
     const response = await rawClient.post<LoginResponse>('/library/users/refresh-token');
-    return response.data;
+    return {
+      userName: response.data.userName ?? '',
+      fullName: response.data.fullName ?? '',
+      authenticatorSetupRequired: response.data.authenticatorSetupRequired,
+    };
   } catch (error) {
     clearAuthMetadata();
     throw toApiError(error);

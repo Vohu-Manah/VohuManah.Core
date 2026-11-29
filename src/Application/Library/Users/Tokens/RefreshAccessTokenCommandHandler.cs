@@ -47,7 +47,14 @@ internal sealed class RefreshAccessTokenCommandHandler(
         dbContext.RefreshTokens.Add(newRefresh);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        var response = new RefreshAccessTokenResponse(accessToken, newRefresh.Token);
+        bool enforce = configuration.GetValue<bool>("Authenticator:Enforce", true);
+
+        bool hasConfiguredAuthenticator = await dbContext.UserAuthenticators
+            .AnyAsync(a => a.UserId == user.Id && a.IsConfirmed, cancellationToken);
+
+        bool setupRequired = enforce && !user.IsAuthenticatorEnabled && !hasConfiguredAuthenticator;
+
+        var response = new RefreshAccessTokenResponse(accessToken, newRefresh.Token, setupRequired);
         return Result.Success(response);
     }
 }
