@@ -1,0 +1,136 @@
+@font-face {
+  font-family: 'Shabnam';
+  src:
+    url('./assets/fonts/shabnam/Shabnam-Light-FD-WOL.woff2') format('woff2'),
+    url('./assets/fonts/shabnam/Shabnam-Light-FD-WOL.woff') format('woff'),
+    url('./assets/fonts/shabnam/Shabnam-Light-FD-WOL.ttf') format('truetype');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Shabnam';
+  src:
+    url('./assets/fonts/shabnam/Shabnam-FD-WOL.woff2') format('woff2'),
+    url('./assets/fonts/shabnam/Shabnam-FD-WOL.woff') format('woff'),
+    url('./assets/fonts/shabnam/Shabnam-FD-WOL.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Shabnam';
+  src:
+    url('./assets/fonts/shabnam/Shabnam-Medium-FD-WOL.woff2') format('woff2'),
+    url('./assets/fonts/shabnam/Shabnam-Medium-FD-WOL.woff') format('woff'),
+    url('./assets/fonts/shabnam/Shabnam-Medium-FD-WOL.ttf') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Shabnam';
+  src:
+    url('./assets/fonts/shabnam/Shabnam-Bold-FD-WOL.woff2') format('woff2'),
+    url('./assets/fonts/shabnam/Shabnam-Bold-FD-WOL.woff') format('woff'),
+    url('./assets/fonts/shabnam/Shabnam-Bold-FD-WOL.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  font-family: 'Shabnam', Vazirmatn, 'Segoe UI', sans-serif;
+  direction: rtl;
+}
+
+* {
+  box-sizing: border-box;
+  font-family: 'Shabnam', Vazirmatn, 'Segoe UI', sans-serif;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  direction: rtl;
+}
+
+.ltr-input input,
+.ltr-input textarea,
+.ltr-text {
+  direction: ltr;
+  text-align: left;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.mantine-AppShell-header {
+  background-color: color-mix(in srgb, var(--mantine-color-body) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.mantine-AppShell-navbar {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--mantine-primary-color-filled) 5%, var(--mantine-color-body)) 0%,
+    var(--mantine-color-body) 140px
+  );
+  border-inline-start: 1px solid var(--mantine-color-default-border);
+}
+
+.mantine-AppShell-main {
+  background-image: radial-gradient(
+    1000px 380px at 100% 0%,
+    color-mix(in srgb, var(--mantine-primary-color-filled) 7%, transparent),
+    transparent 70%
+  );
+}
+
+.mantine-Card-root[data-with-border] {
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.04),
+    0 6px 16px -8px rgba(16, 24, 40, 0.1);
+}
+
+.mantine-NavLink-root {
+  border-radius: var(--mantine-radius-md);
+  text-align: right;
+}
+
+.mantine-Table-th,
+.mantine-Table-td {
+  text-align: right;
+}
+
+.log-console {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  direction: ltr;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background-color: #0d1117;
+  color: #e6edf3;
+  padding: 12px;
+  border-radius: 8px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.guide-pre {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  direction: ltr;
+  text-align: left;
+  font-size: 12.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  background-color: #0d1117;
+  color: #e6edf3;
+  padding: 14px 16px;
+  border-radius: 8px;
+  margin: 0;
+}

@@ -1,6 +1,80 @@
 <Solution>
+  <Folder Name="/.github/workflows/">
+    <File Path=".github/workflows/docker-images.yml" />
+    <File Path=".github/workflows/installer-release.yml" />
+  </Folder>
+  <Folder Name="/installer/">
+    <File Path="installer/.gitignore" />
+    <File Path="installer/Cargo.toml" />
+    <File Path="installer/index.html" />
+    <File Path="installer/package.json" />
+    <File Path="installer/README.md" />
+    <File Path="installer/tsconfig.json" />
+    <File Path="installer/vite.config.ts" />
+  </Folder>
+  <Folder Name="/installer/crates/installer-core/">
+    <File Path="installer/crates/installer-core/Cargo.toml" />
+  </Folder>
+  <Folder Name="/installer/crates/installer-core/src/">
+    <File Path="installer/crates/installer-core/src/acme.rs" />
+    <File Path="installer/crates/installer-core/src/backup.rs" />
+    <File Path="installer/crates/installer-core/src/docker.rs" />
+    <File Path="installer/crates/installer-core/src/lib.rs" />
+    <File Path="installer/crates/installer-core/src/models.rs" />
+    <File Path="installer/crates/installer-core/src/prereqs.rs" />
+    <File Path="installer/crates/installer-core/src/secrets.rs" />
+    <File Path="installer/crates/installer-core/src/system.rs" />
+    <File Path="installer/crates/installer-core/src/tls.rs" />
+    <File Path="installer/crates/installer-core/src/updater.rs" />
+  </Folder>
+  <Folder Name="/installer/crates/installer-tui/">
+    <File Path="installer/crates/installer-tui/Cargo.toml" />
+  </Folder>
+  <Folder Name="/installer/crates/installer-tui/src/">
+    <File Path="installer/crates/installer-tui/src/main.rs" />
+  </Folder>
+  <Folder Name="/installer/src-tauri/">
+    <File Path="installer/src-tauri/build.rs" />
+    <File Path="installer/src-tauri/Cargo.toml" />
+    <File Path="installer/src-tauri/tauri.conf.json" />
+  </Folder>
+  <Folder Name="/installer/src-tauri/capabilities/">
+    <File Path="installer/src-tauri/capabilities/default.json" />
+  </Folder>
+  <Folder Name="/installer/src-tauri/src/">
+    <File Path="installer/src-tauri/src/commands.rs" />
+    <File Path="installer/src-tauri/src/main.rs" />
+  </Folder>
+  <Folder Name="/installer/src/">
+    <File Path="installer/src/App.tsx" />
+    <File Path="installer/src/index.css" />
+    <File Path="installer/src/main.tsx" />
+  </Folder>
+  <Folder Name="/installer/src/app/components/">
+    <File Path="installer/src/app/components/CleanupModal.tsx" />
+    <File Path="installer/src/app/components/CredentialsCard.tsx" />
+    <File Path="installer/src/app/components/LogConsole.tsx" />
+  </Folder>
+  <Folder Name="/installer/src/app/config/">
+    <File Path="installer/src/app/config/theme.ts" />
+  </Folder>
+  <Folder Name="/installer/src/app/models/">
+    <File Path="installer/src/app/models/installer.ts" />
+  </Folder>
+  <Folder Name="/installer/src/app/pages/">
+    <File Path="installer/src/app/pages/BackupPage.tsx" />
+    <File Path="installer/src/app/pages/DashboardPage.tsx" />
+    <File Path="installer/src/app/pages/DomainSslPage.tsx" />
+    <File Path="installer/src/app/pages/SettingsPage.tsx" />
+    <File Path="installer/src/app/pages/SetupWizardPage.tsx" />
+    <File Path="installer/src/app/pages/UpdatesPage.tsx" />
+  </Folder>
+  <Folder Name="/installer/src/app/services/">
+    <File Path="installer/src/app/services/installerApi.ts" />
+  </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".editorconfig" />
+    <File Path=".gitignore" />
     <File Path="Directory.Build.props" />
     <File Path="Directory.Packages.props" />
   </Folder>

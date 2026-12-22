@@ -19,6 +19,8 @@
       <DependentUpon>docker-compose.yml</DependentUpon>
     </None>
     <None Include="docker-compose.yml" />
+    <None Include="caddy\Caddyfile" />
+    <None Include="certs\.gitkeep" />
     <None Include="..\.dockerignore" />
   </ItemGroup>
 </Project>

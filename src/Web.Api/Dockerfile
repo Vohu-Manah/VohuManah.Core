@@ -1,8 +1,7 @@
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
 WORKDIR /app
-EXPOSE 8080
-EXPOSE 8081
-RUN apt-get update && apt-get install -y --no-install-recommends fontconfig fonts-farsiweb libfreetype6 libx11-6 libxext6 libxrender1 libxcb1 libxcb-render0 libxcb-shape0 libxcb-xfixes0 libxcb-shm0 libxcb-util1 libgdiplus \
+EXPOSE 5000
+RUN apt-get update && apt-get install -y --no-install-recommends curl fontconfig fonts-farsiweb libfreetype6 libx11-6 libxext6 libxrender1 libxcb1 libxcb-render0 libxcb-shape0 libxcb-xfixes0 libxcb-shm0 libxcb-util1 libgdiplus \
     && ln -sf /usr/lib/libgdiplus.so /usr/lib/libgdiplus \
     && ln -sf /usr/lib/libgdiplus.so /usr/lib/x86_64-linux-gnu/libgdiplus.dll.so \
     && ln -sf /usr/lib/libgdiplus.so /usr/lib/x86_64-linux-gnu/gdiplus.dll.so \
