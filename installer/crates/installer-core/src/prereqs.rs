@@ -448,7 +448,10 @@ where
     F: Fn(ProgressEvent),
 {
     if cfg!(target_os = "windows") || cfg!(target_os = "macos") {
-        return install_and_launch_prereq("docker", emit);
+        if run_capture("docker", &["--version"]).is_none() {
+            install_docker_binary(emit)?;
+        }
+        return launch_docker(emit);
     }
 
     emit(ProgressEvent {
