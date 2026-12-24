@@ -1,5 +1,5 @@
 use crate::models::{NetworkInterfaceInfo, SystemInfo};
-use std::net::{IpAddr, SocketAddr, TcpListener};
+use std::net::{IpAddr, SocketAddr, TcpListener, UdpSocket};
 use std::path::Path;
 use std::process::Command;
 use sysinfo::{Disks, System};
@@ -47,12 +47,7 @@ pub fn detect_system_info() -> SystemInfo {
         / (1024 * 1024 * 1024);
 
     let interfaces = list_network_interfaces();
-    let recommended_lan_ip = interfaces
-        .iter()
-        .find(|i| i.is_ipv4 && !i.is_loopback && is_private_lan_ip(&i.ip))
-        .or_else(|| interfaces.iter().find(|i| i.is_ipv4 && !i.is_loopback))
-        .map(|i| i.ip.clone())
-        .unwrap_or_else(|| "127.0.0.1".to_string());
+    let recommended_lan_ip = select_recommended_lan_ip(&interfaces);
 
     SystemInfo {
         os,
@@ -91,10 +86,138 @@ pub fn list_network_interfaces() -> Vec<NetworkInterfaceInfo> {
     out.sort_by(|a, b| {
         a.is_loopback
             .cmp(&b.is_loopback)
+            .then_with(|| is_virtual_interface_name(&a.name).cmp(&is_virtual_interface_name(&b.name)))
             .then_with(|| b.is_ipv4.cmp(&a.is_ipv4))
+            .then_with(|| lan_ip_priority(&a.ip).cmp(&lan_ip_priority(&b.ip)))
             .then_with(|| a.name.cmp(&b.name))
     });
     out
+}
+
+pub fn is_virtual_interface_name(name: &str) -> bool {
+    let n = name.to_ascii_lowercase();
+    [
+        "vethernet",
+        "wsl",
+        "hyper-v",
+        "docker",
+        "br-",
+        "veth",
+        "virbr",
+        "vmnet",
+        "vmware",
+        "vbox",
+        "virtual",
+        "tailscale",
+        "zerotier",
+        "tun",
+        "tap",
+        "loopback",
+    ]
+    .iter()
+    .any(|kw| n.contains(kw))
+}
+
+fn is_link_local_ipv4(ip_str: &str) -> bool {
+    let Ok(IpAddr::V4(v4)) = ip_str.parse::<IpAddr>() else {
+        return false;
+    };
+    let o = v4.octets();
+    o[0] == 169 && o[1] == 254
+}
+
+fn lan_ip_priority(ip_str: &str) -> u8 {
+    let Ok(IpAddr::V4(v4)) = ip_str.parse::<IpAddr>() else {
+        return 9;
+    };
+    let o = v4.octets();
+    if o[0] == 192 && o[1] == 168 {
+        0
+    } else if o[0] == 10 {
+        1
+    } else if o[0] == 172 && (16..=31).contains(&o[1]) {
+        2
+    } else if o[0] == 169 && o[1] == 254 {
+        8
+    } else if v4.is_loopback() {
+        9
+    } else {
+        3
+    }
+}
+
+fn detect_outbound_lan_ip() -> Option<String> {
+    for target in ["8.8.8.8:80", "1.1.1.1:80"] {
+        if let Ok(sock) = UdpSocket::bind("0.0.0.0:0") {
+            if sock.connect(target).is_ok() {
+                if let Ok(addr) = sock.local_addr() {
+                    let ip = addr.ip();
+                    if ip.is_ipv4() && !ip.is_loopback() {
+                        let s = ip.to_string();
+                        if !is_link_local_ipv4(&s) {
+                            return Some(s);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+fn select_recommended_lan_ip(interfaces: &[NetworkInterfaceInfo]) -> String {
+    if let Some(outbound) = detect_outbound_lan_ip() {
+        let is_virtual = interfaces
+            .iter()
+            .find(|i| i.ip == outbound)
+            .map(|i| is_virtual_interface_name(&i.name))
+            .unwrap_or(false);
+        if !is_virtual {
+            return outbound;
+        }
+    }
+    if let Some(best) = interfaces
+        .iter()
+        .find(|i| {
+            i.is_ipv4
+                && !i.is_loopback
+                && !is_link_local_ipv4(&i.ip)
+                && !is_virtual_interface_name(&i.name)
+                && is_private_lan_ip(&i.ip)
+        })
+    {
+        return best.ip.clone();
+    }
+    if let Some(any_phys) = interfaces.iter().find(|i| {
+        i.is_ipv4
+            && !i.is_loopback
+            && !is_link_local_ipv4(&i.ip)
+            && !is_virtual_interface_name(&i.name)
+    }) {
+        return any_phys.ip.clone();
+    }
+    detect_outbound_lan_ip()
+        .or_else(|| {
+            interfaces
+                .iter()
+                .find(|i| i.is_ipv4 && !i.is_loopback && !is_link_local_ipv4(&i.ip))
+                .map(|i| i.ip.clone())
+        })
+        .unwrap_or_else(|| "127.0.0.1".to_string())
+}
+
+pub fn all_local_ipv4s() -> Vec<String> {
+    let mut ips: Vec<String> = list_network_interfaces()
+        .into_iter()
+        .filter(|i| i.is_ipv4 && !is_link_local_ipv4(&i.ip))
+        .map(|i| i.ip)
+        .collect();
+    if !ips.iter().any(|ip| ip == "127.0.0.1") {
+        ips.push("127.0.0.1".to_string());
+    }
+    ips.sort();
+    ips.dedup();
+    ips
 }
 
 fn is_private_lan_ip(ip_str: &str) -> bool {
@@ -248,5 +371,15 @@ mod tests {
         assert!(validate_database_name("Library_Prod-1"));
         assert!(!validate_database_name("Library; DROP TABLE x;--"));
         assert!(!validate_database_name(""));
+    }
+
+    #[test]
+    fn filters_virtual_network_interfaces() {
+        assert!(is_virtual_interface_name("vEthernet (WSL)"));
+        assert!(is_virtual_interface_name("docker0"));
+        assert!(is_virtual_interface_name("br-1234abcd"));
+        assert!(!is_virtual_interface_name("Wi-Fi"));
+        assert!(!is_virtual_interface_name("Ethernet"));
+        assert!(!is_virtual_interface_name("eth0"));
     }
 }

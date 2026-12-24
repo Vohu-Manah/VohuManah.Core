@@ -1,26 +1,31 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ActionIcon,
   AppShell,
   Badge,
+  Button,
   Group,
   Image,
   NavLink,
   ScrollArea,
   Stack,
   Text,
+  Tooltip,
   useMantineColorScheme,
 } from '@mantine/core';
 import {
   IconActivityHeartbeat,
   IconCloudDownload,
   IconDatabaseExport,
+  IconExternalLink,
   IconMoon,
   IconRocket,
   IconSettings,
   IconShieldCheck,
   IconSun,
 } from '@tabler/icons-react';
+import { openUrl } from '@tauri-apps/plugin-opener';
+import { notifications } from '@mantine/notifications';
 import type { InstallConfig, SystemInfo } from '@/app/models/installer';
 import { installerApi } from '@/app/services/installerApi';
 import { SetupWizardPage } from '@/app/pages/SetupWizardPage';
@@ -46,6 +51,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<TabKey>('setup');
   const [systemInfo, setSystemInfo] = useState<SystemInfo | null>(null);
   const [config, setConfig] = useState<InstallConfig | null>(null);
+  const [httpsActive, setHttpsActive] = useState(false);
 
   useEffect(() => {
     Promise.all([installerApi.getSystemInfo(), installerApi.getDefaultConfig()])
@@ -57,6 +63,42 @@ export default function App() {
   }, []);
 
   const projectPath = config?.projectPath ?? '';
+
+  const refreshHttpsFlag = useCallback(() => {
+    if (!projectPath) return;
+    installerApi
+      .loadEnvView(projectPath)
+      .then((view) => {
+        setHttpsActive(view.entries['COOKIE_SECURE'] === '1');
+      })
+      .catch(() => {});
+  }, [projectPath]);
+
+  useEffect(() => {
+    refreshHttpsFlag();
+  }, [refreshHttpsFlag, activeTab]);
+
+  const localIp = systemInfo?.recommendedLanIp || config?.lanIp || '127.0.0.1';
+  const webUiUrl = (() => {
+    const port = config?.webUiPort ?? 5002;
+    const httpsPort = config?.httpsPort ?? 443;
+    if (httpsActive || (config && config.publishMode !== 'lanHttp')) {
+      return httpsPort === 443 ? `https://${localIp}` : `https://${localIp}:${httpsPort}`;
+    }
+    return `http://${localIp}:${port}`;
+  })();
+
+  const handleOpenWebUi = async () => {
+    try {
+      await openUrl(webUiUrl);
+    } catch (err) {
+      notifications.show({
+        title: 'خطا در باز کردن مرورگر',
+        message: String(err),
+        color: 'red',
+      });
+    }
+  };
 
   return (
     <AppShell
@@ -78,6 +120,16 @@ export default function App() {
             </div>
           </Group>
           <Group gap="sm">
+            <Tooltip label={webUiUrl} withArrow>
+              <Button
+                variant="light"
+                size="sm"
+                leftSection={<IconExternalLink size={16} />}
+                onClick={handleOpenWebUi}
+              >
+                باز کردن وب‌اپ ({localIp})
+              </Button>
+            </Tooltip>
             <Badge variant="light" color="blue">
               Production · SQL Server 2025
             </Badge>

@@ -279,10 +279,13 @@ export function DomainSslPage({
               </Button>
             </Group>
             <Text size="xs" c="dimmed">
-              برای حذف هشدار گواهی روی دستگاه‌های کلاینت، فایل ذخیره‌شده (.crt) را در Windows به
-              Trusted Root Certification Authorities، در macOS به Keychain Access (Always Trust)، و
-              در Linux به /usr/local/share/ca-certificates اضافه کرده و update-ca-certificates را
-              اجرا کنید.
+              گواهی تولیدشده شامل تمام آدرس‌های IP محلی، 127.0.0.1 و localhost است. برای حذف هشدار
+              مرورگر، فایل ذخیره‌شده (.crt) را در Windows به Trusted Root Certification Authorities،
+              در <b>Firefox</b> (که مخزن گواهی مستقل دارد) به Settings → Privacy &amp; Security →
+              Certificates → View Certificates → Authorities → Import (یا فعال‌سازی{' '}
+              <span className="ltr-text">security.enterprise_roots.enabled</span>)، در macOS به
+              Keychain Access (Always Trust)، و در Linux به /usr/local/share/ca-certificates اضافه
+              کرده و update-ca-certificates را اجرا کنید.
             </Text>
           </Stack>
         </Card>
