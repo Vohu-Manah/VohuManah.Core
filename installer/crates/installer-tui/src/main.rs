@@ -606,7 +606,15 @@ fn launch_flow(app: &mut AppState, flow: InputFlow, tx: mpsc::Sender<WorkerMsg>)
                     Ok(report) => {
                         let _ = tx.send(WorkerMsg::Log(format!("SQL Password: {}", report.credentials.sql_password))).await;
                         let _ = tx.send(WorkerMsg::Log(format!("URLs: {}", report.credentials.access_urls.join(", ")))).await;
-                        let _ = tx.send(WorkerMsg::Done { summary: "Advanced install complete".into(), last_commit: None }).await;
+                        let _ = tx.send(WorkerMsg::Log(format!("API Healthy: {} | Local build fallback: {}", report.api_health_ok, report.credentials.used_local_build_fallback))).await;
+                        let report_path = Path::new(&pp).join("installer").join("install-report.txt");
+                        if let Ok(note) = export_credentials_report(&report.credentials, &report_path) {
+                            let _ = tx.send(WorkerMsg::Log(format!("Saved report: {} ({})", report_path.display(), note))).await;
+                        }
+                        for w in report.warnings {
+                            let _ = tx.send(WorkerMsg::Log(format!("WARNING: {}", w))).await;
+                        }
+                        let _ = tx.send(WorkerMsg::Done { summary: if report.success { "Advanced install complete".into() } else { "Advanced install finished with warnings".into() }, last_commit: None }).await;
                     }
                     Err(e) => {
                         let _ = tx.send(WorkerMsg::Done { summary: format!("ERROR: {}", e), last_commit: None }).await;

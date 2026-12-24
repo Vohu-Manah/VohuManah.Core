@@ -38,6 +38,11 @@ services:
       - TZ=${TZ:-Asia/Tehran}
       - ConnectionStrings__Database=Server=${SQL_SERVER_HOST:-sql-server};Database=${SQL_SERVER_DATABASE:-Library};User Id=${SQL_SERVER_USER:-sa};Password=${SQL_SERVER_PASSWORD:?SQL_SERVER_PASSWORD must be set in .env};TrustServerCertificate=True;Encrypt=False;MultipleActiveResultSets=true
       - SQL_BACKUP_FOLDER=${SQL_BACKUP_FOLDER:-/var/opt/mssql/backups}
+      - Serilog__Using__0=Serilog.Sinks.Console
+      - Serilog__Using__1=Serilog.Sinks.Seq
+      - Serilog__MinimumLevel__Default=${SERILOG_MIN_LEVEL:-Information}
+      - Serilog__WriteTo__0__Name=Console
+      - Serilog__WriteTo__1__Name=Seq
       - Serilog__WriteTo__1__Args__ServerUrl=http://seq:80
       - Jwt__Secret=${JWT_SECRET:?JWT_SECRET must be set in .env}
       - Jwt__Issuer=${JWT_ISSUER:-vohumanah-api}

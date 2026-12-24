@@ -396,6 +396,15 @@ impl ErrSummary for anyhow::Error {
     }
 }
 
+pub fn normalize_aspnet_environment(raw: &str) -> String {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "production" | "prod" | "" => "Production".to_string(),
+        "development" | "dev" => "Development".to_string(),
+        "staging" | "stage" => "Staging".to_string(),
+        _ => raw.trim().to_string(),
+    }
+}
+
 pub fn prepare_env_for_install(config: &InstallConfig) -> Result<(EnvFile, String, String)> {
     let env_path = env_file_path(&config.project_path);
     let example_path = env_example_path(&config.project_path);
@@ -419,7 +428,10 @@ pub fn prepare_env_for_install(config: &InstallConfig) -> Result<(EnvFile, Strin
     env.set_if_empty("JWT_EXPIRATION_MINUTES", "60");
     env.set_if_empty("JWT_REFRESH_TOKEN_DAYS", "7");
 
-    env.set("ASPNETCORE_ENVIRONMENT", &config.aspnet_environment);
+    env.set(
+        "ASPNETCORE_ENVIRONMENT",
+        &normalize_aspnet_environment(&config.aspnet_environment),
+    );
     env.set("TZ", &config.timezone);
     env.set("SQL_SERVER_IMAGE", &config.sql_server_image);
     env.set("SQL_SERVER_PID", &config.sql_server_pid);
@@ -574,6 +586,16 @@ where
             "سرویس Web API در بازه انتظار سالم نشد. لطفاً لاگ‌های سرویس‌ها را در داشبورد بررسی کنید."
                 .to_string(),
         );
+        if let Ok(api_logs) = fetch_service_logs(&config.project_path, "web-api", 40).await {
+            for line in api_logs.lines().filter(|l| !l.trim().is_empty()) {
+                emit(ProgressEvent {
+                    step: "healthcheck".into(),
+                    percent: 92,
+                    level: "error".into(),
+                    message: format!("web-api | {}", line.trim()),
+                });
+            }
+        }
     }
 
     let containers = list_containers(&config.project_path).await.unwrap_or_default();
@@ -1176,4 +1198,19 @@ where
         warnings,
         message: "پاکسازی انجام شد. اکنون می‌توانید یک نصب تازه را آغاز کنید.".to_string(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn normalizes_aspnet_environment_casing() {
+        assert_eq!(normalize_aspnet_environment("PRODUCTION"), "Production");
+        assert_eq!(normalize_aspnet_environment("prod"), "Production");
+        assert_eq!(normalize_aspnet_environment(""), "Production");
+        assert_eq!(normalize_aspnet_environment("DEVELOPMENT"), "Development");
+        assert_eq!(normalize_aspnet_environment("staging"), "Staging");
+        assert_eq!(normalize_aspnet_environment("CustomEnv"), "CustomEnv");
+    }
 }
