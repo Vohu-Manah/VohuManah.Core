@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   build-and-push:
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ matrix.target.runner }}
     strategy:
       fail-fast: false
       matrix:
