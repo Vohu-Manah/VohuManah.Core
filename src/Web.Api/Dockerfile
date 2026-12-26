@@ -2,14 +2,20 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
 WORKDIR /app
 EXPOSE 5000
 RUN apt-get update && apt-get install -y --no-install-recommends curl fontconfig fonts-farsiweb libfreetype6 libx11-6 libxext6 libxrender1 libxcb1 libxcb-render0 libxcb-shape0 libxcb-xfixes0 libxcb-shm0 libxcb-util1 libgdiplus \
-    && ln -sf /usr/lib/libgdiplus.so /usr/lib/libgdiplus \
-    && ln -sf /usr/lib/libgdiplus.so /usr/lib/x86_64-linux-gnu/libgdiplus.dll.so \
-    && ln -sf /usr/lib/libgdiplus.so /usr/lib/x86_64-linux-gnu/gdiplus.dll.so \
-    && ln -sf /usr/lib/libgdiplus.so /app/libgdiplus.dll.so \
-    && ln -sf /usr/lib/libgdiplus.so /app/gdiplus.dll.so \
-    && mkdir -p /app/runtimes/linux-x64/native \
-    && ln -sf /usr/lib/libgdiplus.so /app/runtimes/linux-x64/native/libgdiplus.dll.so \
-    && ln -sf /usr/lib/libgdiplus.so /app/runtimes/linux-x64/native/gdiplus.dll.so \
+    && ARCH="$(uname -m)" \
+    && if [ "$ARCH" = "aarch64" ]; then MULTIARCH="aarch64-linux-gnu"; RID="linux-arm64"; else MULTIARCH="x86_64-linux-gnu"; RID="linux-x64"; fi \
+    && GDIPLUS_SO="/usr/lib/libgdiplus.so" \
+    && if [ ! -e "$GDIPLUS_SO" ]; then GDIPLUS_SO="/usr/lib/${MULTIARCH}/libgdiplus.so"; fi \
+    && if [ ! -e "$GDIPLUS_SO" ]; then GDIPLUS_SO="$(find /usr/lib -maxdepth 2 -name 'libgdiplus.so*' | head -n 1)"; fi \
+    && ln -sf "$GDIPLUS_SO" /usr/lib/libgdiplus \
+    && mkdir -p "/usr/lib/${MULTIARCH}" \
+    && ln -sf "$GDIPLUS_SO" "/usr/lib/${MULTIARCH}/libgdiplus.dll.so" \
+    && ln -sf "$GDIPLUS_SO" "/usr/lib/${MULTIARCH}/gdiplus.dll.so" \
+    && ln -sf "$GDIPLUS_SO" /app/libgdiplus.dll.so \
+    && ln -sf "$GDIPLUS_SO" /app/gdiplus.dll.so \
+    && mkdir -p "/app/runtimes/${RID}/native" \
+    && ln -sf "$GDIPLUS_SO" "/app/runtimes/${RID}/native/libgdiplus.dll.so" \
+    && ln -sf "$GDIPLUS_SO" "/app/runtimes/${RID}/native/gdiplus.dll.so" \
     && ldconfig \
     && rm -rf /var/lib/apt/lists/*
 
