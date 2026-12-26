@@ -1,1 +1,0 @@
-{"default":{"identifier":"default","description":"Default capability for VohuManah Installer GUI","local":true,"windows":["main"],"permissions":["core:default","dialog:default","opener:default","clipboard-manager:allow-write-text"]}}

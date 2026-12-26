@@ -417,3 +417,6 @@ installer/install-report*.txt
 
 # SQL Server backups (runtime artifacts)
 src/Web.Api/App_Data/sqlBackups/*.bak
+/backups/
+*.vhm-backup
+*.enc

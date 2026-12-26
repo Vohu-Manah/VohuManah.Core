@@ -2,6 +2,7 @@ node_modules/
 dist/
 target/
 src-tauri/target/
+src-tauri/gen/
 *.tsbuildinfo
 *.AppImage
 *.deb
@@ -18,4 +19,5 @@ install-report*.txt
 *.crt
 *.bak
 *.vhm-backup
+*.enc
 .env
