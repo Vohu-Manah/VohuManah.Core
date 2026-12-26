@@ -1,0 +1,14 @@
+[package]
+name = "vohumanah-installer-tui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Headless Linux VPS Terminal UI installer for VohuManah with acme.sh TLS support"
+
+[dependencies]
+anyhow = "1"
+chrono = { version = "0.4", features = ["serde"] }
+crossterm = "0.28"
+installer-core = { path = "../installer-core" }
+ratatui = "0.29"
+tokio = { version = "1", features = ["full"] }

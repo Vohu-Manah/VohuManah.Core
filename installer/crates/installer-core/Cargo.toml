@@ -1,0 +1,32 @@
+[package]
+name = "installer-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Cross-platform orchestration engine for VohuManah installer (shared by Tauri GUI and Linux TUI)"
+
+[dependencies]
+aes-gcm = "0.10"
+anyhow = "1"
+base64 = "0.22"
+chrono = { version = "0.4", features = ["serde"] }
+flate2 = "1"
+hmac = "0.12"
+if-addrs = "0.13"
+pbkdf2 = { version = "0.12", features = ["hmac"] }
+pem = "3"
+rand = "0.8"
+rcgen = { version = "0.13", default-features = false, features = ["ring", "crypto", "pem", "x509-parser"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+sysinfo = "0.33"
+tar = "0.4"
+tokio = { version = "1", features = ["full"] }
+walkdir = "2"
+x509-parser = "0.16"
+zeroize = "1"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"

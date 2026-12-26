@@ -403,6 +403,11 @@ FodyWeavers.xsd
 .env
 !.env.settings
 
+docker/certs/*
+!docker/certs/.gitkeep
+installer/credentials*.txt
+installer/install-report*.txt
+
 .migrate/
 
 /src/Web.Api/wwwroot/uploads
@@ -412,3 +417,6 @@ FodyWeavers.xsd
 
 # SQL Server backups (runtime artifacts)
 src/Web.Api/App_Data/sqlBackups/*.bak
+/backups/
+*.vhm-backup
+*.enc

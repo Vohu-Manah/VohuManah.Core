@@ -1,0 +1,169 @@
+name: Build & Push Docker Images (GHCR)
+
+on:
+  push:
+    branches:
+      - master
+    tags:
+      - "v*"
+    paths:
+      - "src/**"
+      - "docker/**"
+      - "Directory.Build.props"
+      - "Directory.Packages.props"
+      - ".github/workflows/docker-images.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-and-push:
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - name: web-api
+            image: vohumanah-web-api
+            context: .
+            dockerfile: src/Web.Api/Dockerfile
+            build_args: ""
+          - name: web-ui
+            image: vohumanah-web-ui
+            context: src/Web.UI
+            dockerfile: src/Web.UI/Dockerfile
+            build_args: "VITE_API_BASE_URL="
+        target:
+          - arch: amd64
+            platform: linux/amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            platform: linux/arm64
+            runner: ubuntu-22.04-arm
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Lowercase repository owner
+        id: owner
+        env:
+          OWNER_RAW: ${{ github.repository_owner }}
+        run: echo "name=${OWNER_RAW,,}" >> "$GITHUB_OUTPUT"
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ steps.owner.outputs.name }}/${{ matrix.service.image }}
+
+      - name: Build and push ${{ matrix.service.name }} (${{ matrix.target.arch }})
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.service.context }}
+          file: ${{ matrix.service.dockerfile }}
+          platforms: ${{ matrix.target.platform }}
+          build-args: ${{ matrix.service.build_args }}
+          labels: ${{ steps.meta.outputs.labels }}
+          outputs: type=image,name=ghcr.io/${{ steps.owner.outputs.name }}/${{ matrix.service.image }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=${{ matrix.service.name }}-${{ matrix.target.arch }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service.name }}-${{ matrix.target.arch }}
+
+      - name: Export digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          hash="${DIGEST#sha256:}"
+          if [ -z "$hash" ] || [ "$hash" = "$DIGEST" ]; then
+            echo "Invalid or empty image digest: '$DIGEST'" >&2
+            exit 1
+          fi
+          mkdir -p /tmp/digests
+          touch "/tmp/digests/${hash}"
+
+      - name: Upload digest
+        uses: actions/upload-artifact@v4
+        with:
+          name: digests-${{ matrix.service.name }}-${{ matrix.target.arch }}
+          path: /tmp/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  merge:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: web-api
+            image: vohumanah-web-api
+          - service: web-ui
+            image: vohumanah-web-ui
+
+    steps:
+      - name: Download digests
+        uses: actions/download-artifact@v4
+        with:
+          pattern: digests-${{ matrix.service }}-*
+          path: /tmp/digests
+          merge-multiple: true
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Lowercase repository owner
+        id: owner
+        env:
+          OWNER_RAW: ${{ github.repository_owner }}
+        run: echo "name=${OWNER_RAW,,}" >> "$GITHUB_OUTPUT"
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ steps.owner.outputs.name }}/${{ matrix.image }}
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,prefix=sha-
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Create and push multi-arch manifest
+        env:
+          OWNER: ${{ steps.owner.outputs.name }}
+          IMAGE: ${{ matrix.image }}
+          META_JSON: ${{ steps.meta.outputs.json }}
+        run: |
+          args=()
+          while IFS= read -r tag; do
+            args+=(-t "$tag")
+          done < <(jq -r '.tags[]' <<< "$META_JSON")
+          for digest_file in /tmp/digests/*; do
+            digest="$(basename "$digest_file")"
+            args+=("ghcr.io/${OWNER}/${IMAGE}@sha256:${digest}")
+          done
+          docker buildx imagetools create "${args[@]}"
+          first_tag="$(jq -r '.tags[0]' <<< "$META_JSON")"
+          docker buildx imagetools inspect "$first_tag"

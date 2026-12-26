@@ -1,63 +1,132 @@
 services:
   sql-server:
-    image: ${SQL_SERVER_IMAGE:-mcr.microsoft.com/mssql/server:2022-latest}
+    platform: linux/amd64
+    image: ${SQL_SERVER_IMAGE:-mcr.microsoft.com/mssql/server:2025-CU9-GDR1-ubuntu-24.04}
     container_name: ${SQL_SERVER_CONTAINER_NAME:-sql-server}
+    restart: unless-stopped
     user: root
     environment:
-      - ACCEPT_EULA=${SQL_SERVER_ACCEPT_EULA}
-      - MSSQL_SA_PASSWORD=${SQL_SERVER_PASSWORD}
-      - MSSQL_PID=${SQL_SERVER_PID}
+      - ACCEPT_EULA=${SQL_SERVER_ACCEPT_EULA:-Y}
+      - MSSQL_SA_PASSWORD=${SQL_SERVER_PASSWORD:?SQL_SERVER_PASSWORD must be set in .env}
+      - MSSQL_PID=${SQL_SERVER_PID:-Express}
       - SQL_BACKUP_FOLDER=${SQL_BACKUP_FOLDER:-/var/opt/mssql/backups}
     entrypoint: ["/bin/bash", "-c", "mkdir -p \"$SQL_BACKUP_FOLDER\" && chown -R mssql:mssql \"$SQL_BACKUP_FOLDER\" && exec setpriv --reuid=10001 --regid=10001 --clear-groups /opt/mssql/bin/launch_sqlservr.sh /opt/mssql/bin/sqlservr"]
     ports:
-      - "${SQL_SERVER_PORT}:1433"
+      - "${SQL_SERVER_BIND_IP:-127.0.0.1}:${SQL_SERVER_PORT:-1433}:1433"
     volumes:
       - ${SQL_SERVER_VOLUME_NAME:-sql-server-data}:/var/opt/mssql
       - ${BACKUP_VOLUME_NAME:-backup-data}:${SQL_BACKUP_FOLDER:-/var/opt/mssql/backups}
+    healthcheck:
+      test: ["CMD-SHELL", "SQLCMDPASSWORD=\"$$MSSQL_SA_PASSWORD\" /opt/mssql-tools18/bin/sqlcmd -S 127.0.0.1 -U sa -C -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 10s
+      timeout: 10s
+      retries: 15
+      start_period: 60s
 
   web-api:
-    image: ${DOCKER_REGISTRY:-}${WEB_API_IMAGE_NAME}
+    image: ${DOCKER_REGISTRY:-ghcr.io/vohu-manah/}${WEB_API_IMAGE_NAME:-vohumanah-web-api}:${APP_IMAGE_TAG:-latest}
     container_name: ${WEB_API_CONTAINER_NAME:-web-api}
+    restart: unless-stopped
     build:
       context: ..
       dockerfile: src/Web.Api/Dockerfile
     ports:
-      - "${WEB_API_HTTP_PORT:-5000}:5000"
+      - "${WEB_API_BIND_IP:-127.0.0.1}:${WEB_API_HTTP_PORT:-5000}:5000"
     environment:
-      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT}
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Production}
       - ASPNETCORE_HTTP_PORTS=5000
-      - TZ=Asia/Tehran
-      - ConnectionStrings__Database=Server=${SQL_SERVER_HOST};Database=${SQL_SERVER_DATABASE};User Id=${SQL_SERVER_USER};Password=${SQL_SERVER_PASSWORD};TrustServerCertificate=True;Encrypt=False;MultipleActiveResultSets=true
+      - TZ=${TZ:-Asia/Tehran}
+      - ConnectionStrings__Database=Server=${SQL_SERVER_HOST:-sql-server};Database=${SQL_SERVER_DATABASE:-Library};User Id=${SQL_SERVER_USER:-sa};Password=${SQL_SERVER_PASSWORD:?SQL_SERVER_PASSWORD must be set in .env};TrustServerCertificate=True;Encrypt=False;MultipleActiveResultSets=true
       - SQL_BACKUP_FOLDER=${SQL_BACKUP_FOLDER:-/var/opt/mssql/backups}
+      - Serilog__Using__0=Serilog.Sinks.Console
+      - Serilog__Using__1=Serilog.Sinks.Seq
+      - Serilog__MinimumLevel__Default=${SERILOG_MIN_LEVEL:-Information}
+      - Serilog__WriteTo__0__Name=Console
+      - Serilog__WriteTo__1__Name=Seq
       - Serilog__WriteTo__1__Args__ServerUrl=http://seq:80
+      - Jwt__Secret=${JWT_SECRET:?JWT_SECRET must be set in .env}
+      - Jwt__Issuer=${JWT_ISSUER:-vohumanah-api}
+      - Jwt__Audience=${JWT_AUDIENCE:-vohumanah-ui}
+      - Jwt__ExpirationInMinutes=${JWT_EXPIRATION_MINUTES:-60}
+      - Jwt__RefreshTokenDays=${JWT_REFRESH_TOKEN_DAYS:-7}
+      - COOKIE_SECURE=${COOKIE_SECURE:-0}
+      - FileStorage__Path=wwwroot/uploads
     depends_on:
       sql-server:
-        condition: service_started
+        condition: service_healthy
       seq:
         condition: service_started
     volumes:
       - ${BACKUP_VOLUME_NAME:-backup-data}:/app/App_Data/sqlBackups
+      - ${UPLOADS_HOST_PATH:-/web-app/data}:/app/wwwroot/uploads
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:5000/health > /dev/null || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 45s
 
   web-ui:
+    image: ${DOCKER_REGISTRY:-ghcr.io/vohu-manah/}${WEB_UI_IMAGE_NAME:-vohumanah-web-ui}:${APP_IMAGE_TAG:-latest}
     build:
       context: ../src/Web.UI
       dockerfile: Dockerfile
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
     container_name: ${WEB_UI_CONTAINER_NAME:-web-ui}
+    restart: unless-stopped
     ports:
-      - "${WEB_UI_PORT:-5002}:5002"
+      - "${WEB_UI_BIND_IP:-0.0.0.0}:${WEB_UI_PORT:-5002}:5002"
     depends_on:
-      - web-api
+      web-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:5002/nginx-health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   seq:
     image: ${SEQ_IMAGE:-datalust/seq:2024.3}
     container_name: ${SEQ_CONTAINER_NAME:-seq}
+    restart: unless-stopped
     environment:
       - ACCEPT_EULA=${SEQ_ACCEPT_EULA:-Y}
     ports:
-      - "${SEQ_PORT}:80"
+      - "${SEQ_BIND_IP:-127.0.0.1}:${SEQ_PORT:-8081}:80"
+    healthcheck:
+      test: ["CMD", "/seqsvr/Client/seqcli", "node", "health", "-s", "http://localhost"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  caddy:
+    image: ${CADDY_IMAGE:-caddy:2.9-alpine}
+    container_name: ${CADDY_CONTAINER_NAME:-vohumanah-caddy}
+    restart: unless-stopped
+    profiles: ["https"]
+    ports:
+      - "${HTTPS_BIND_IP:-0.0.0.0}:${HTTP_PORT:-80}:80"
+      - "${HTTPS_BIND_IP:-0.0.0.0}:${HTTPS_PORT:-443}:443"
+    volumes:
+      - ${CADDYFILE_PATH:-./caddy/Caddyfile}:/etc/caddy/Caddyfile:ro
+      - ${TLS_CERTS_DIR:-./certs}:/certs:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      web-ui:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:2019/config/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
 volumes:
   sql-server-data:
   backup-data:
+  caddy-data:
+  caddy-config:
