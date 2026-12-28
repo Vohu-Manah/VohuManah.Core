@@ -53,11 +53,14 @@ pub async fn check_prereqs() -> PrereqStatus {
         .await
         .unwrap_or_else(|_| PrereqStatus {
             docker_installed: false,
+            docker_binary: None,
             docker_version: None,
             docker_running: false,
+            daemon_error: None,
             compose_v2_installed: false,
             compose_version: None,
             git_installed: false,
+            git_binary: None,
             git_version: None,
             acme_sh_installed: false,
             acme_sh_path: None,

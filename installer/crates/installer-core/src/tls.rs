@@ -2,6 +2,7 @@ use crate::docker::{docker_dir, env_file_path, list_containers, run_compose_stre
 use crate::models::{DomainCheckReport, ProgressEvent, TlsCertStatus};
 use crate::secrets::{check_file_permissions_restricted, restrict_file_permissions, EnvFile};
 use crate::system::{all_local_ipv4s, validate_domain};
+use crate::tools::docker_async_command;
 use crate::{DOMAIN_PUBLISH_GUIDE_EN, DOMAIN_PUBLISH_WARNING_FA};
 use anyhow::{bail, Result};
 use chrono::{DateTime, Utc};
@@ -12,7 +13,6 @@ use rcgen::{
 use std::net::{IpAddr, SocketAddr, TcpStream, ToSocketAddrs};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
-use tokio::process::Command;
 use x509_parser::prelude::FromDer;
 
 #[derive(Debug, Clone)]
@@ -334,7 +334,7 @@ pub async fn inspect_tls_status(project_path: &str) -> TlsCertStatus {
         .to_string();
     if caddy_running {
         let tmp_crt = std::env::temp_dir().join("vohumanah-caddy-root.crt");
-        if let Ok(out) = Command::new("docker")
+        if let Ok(out) = docker_async_command()
             .args([
                 "cp",
                 &format!("{}:/data/caddy/pki/authorities/local/root.crt", caddy_name),
@@ -439,7 +439,7 @@ pub async fn export_caddy_root_ca(project_path: &str, dest_path: &str) -> Result
         .and_then(|e| e.get("CADDY_CONTAINER_NAME"))
         .unwrap_or("vohumanah-caddy")
         .to_string();
-    let out = Command::new("docker")
+    let out = docker_async_command()
         .args([
             "cp",
             &format!("{}:/data/caddy/pki/authorities/local/root.crt", caddy_name),

@@ -25,6 +25,7 @@
     <File Path="installer/crates/installer-core/src/secrets.rs" />
     <File Path="installer/crates/installer-core/src/system.rs" />
     <File Path="installer/crates/installer-core/src/tls.rs" />
+    <File Path="installer/crates/installer-core/src/tools.rs" />
     <File Path="installer/crates/installer-core/src/updater.rs" />
   </Folder>
   <Folder Name="/installer/crates/installer-tui/">

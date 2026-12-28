@@ -1,43 +1,39 @@
 use crate::models::{PrereqStatus, ProgressEvent};
 use crate::system::read_linux_distro_id;
+use crate::tools::{
+    brew_command, command_with_enriched_path, docker_command, find_binary_in_system, home_dir,
+    is_executable_file, resolve_brew_binary, resolve_docker_binary, resolve_git_binary,
+    resolve_winget_binary, run_capture, winget_command,
+};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant};
 
-fn run_capture(program: &str, args: &[&str]) -> Option<String> {
-    let out = Command::new(program).args(args).output().ok()?;
-    if !out.status.success() {
-        return None;
-    }
-    let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
-    if text.is_empty() {
-        None
-    } else {
-        Some(text)
-    }
-}
-
-fn check_docker_daemon_running() -> (bool, Option<String>) {
-    match Command::new("docker")
+fn check_docker_daemon_running(docker_bin: &Path) -> (bool, Option<String>, Option<String>) {
+    match command_with_enriched_path(docker_bin)
         .args(["info", "--format", "{{.ServerVersion}}"])
         .output()
     {
-        Ok(out) if out.status.success() => (true, None),
+        Ok(out) if out.status.success() => (true, None, None),
         Ok(out) => {
-            let stderr = String::from_utf8_lossy(&out.stderr).to_lowercase();
-            if stderr.contains("permission denied") {
-                (
-                    false,
-                    Some(
-                        "دسترسی به Docker socket محدود است. کاربر را به گروه docker اضافه کنید یا با دسترسی مدیر اجرا نمایید."
-                            .to_string(),
-                    ),
+            let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
+            let lower = stderr.to_lowercase();
+            let perm = if lower.contains("permission denied") {
+                Some(
+                    "دسترسی به Docker socket محدود است. کاربر را به گروه docker اضافه کنید یا با دسترسی مدیر اجرا نمایید."
+                        .to_string(),
                 )
             } else {
-                (false, None)
-            }
+                None
+            };
+            let raw_err = if stderr.is_empty() {
+                None
+            } else {
+                Some(stderr)
+            };
+            (false, perm, raw_err)
         }
-        Err(_) => (false, None),
+        Err(e) => (false, None, Some(e.to_string())),
     }
 }
 
@@ -53,25 +49,33 @@ fn check_rosetta() -> bool {
 }
 
 pub fn check_prerequisites() -> PrereqStatus {
-    let docker_version = run_capture("docker", &["--version"]);
+    let docker_bin = resolve_docker_binary();
+    let docker_version = docker_bin
+        .as_deref()
+        .and_then(|bin| run_capture(bin, &["--version"]));
     let docker_installed = docker_version.is_some();
+    let docker_binary = docker_bin
+        .as_ref()
+        .map(|p| p.to_string_lossy().to_string());
 
-    let (docker_running, permission_issue) = if docker_installed {
-        check_docker_daemon_running()
-    } else {
-        (false, None)
+    let (docker_running, permission_issue, daemon_error) = match docker_bin.as_deref() {
+        Some(bin) if docker_installed => check_docker_daemon_running(bin),
+        _ => (false, None, None),
     };
 
-    let compose_version = if docker_installed {
-        run_capture("docker", &["compose", "version", "--short"])
-            .or_else(|| run_capture("docker", &["compose", "version"]))
-    } else {
-        None
+    let compose_version = match docker_bin.as_deref() {
+        Some(bin) if docker_installed => run_capture(bin, &["compose", "version", "--short"])
+            .or_else(|| run_capture(bin, &["compose", "version"])),
+        _ => None,
     };
     let compose_v2_installed = compose_version.is_some();
 
-    let git_version = run_capture("git", &["--version"]);
+    let git_bin = resolve_git_binary();
+    let git_version = git_bin
+        .as_deref()
+        .and_then(|bin| run_capture(bin, &["--version"]));
     let git_installed = git_version.is_some();
+    let git_binary = git_bin.as_ref().map(|p| p.to_string_lossy().to_string());
 
     let acme_path = find_acme_sh();
     let acme_sh_installed = acme_path.is_some();
@@ -89,11 +93,14 @@ pub fn check_prerequisites() -> PrereqStatus {
 
     PrereqStatus {
         docker_installed,
+        docker_binary,
         docker_version,
         docker_running,
+        daemon_error,
         compose_v2_installed,
         compose_version,
         git_installed,
+        git_binary,
         git_version,
         acme_sh_installed,
         acme_sh_path: acme_path.map(|p| p.to_string_lossy().to_string()),
@@ -112,20 +119,17 @@ pub fn check_prerequisites() -> PrereqStatus {
 }
 
 pub fn find_acme_sh() -> Option<PathBuf> {
-    if let Some(path) = run_capture("which", &["acme.sh"]) {
-        let p = PathBuf::from(path);
-        if p.is_file() {
-            return Some(p);
-        }
+    if let Some(p) = find_binary_in_system("acme.sh") {
+        return Some(p);
     }
-    if let Ok(home) = std::env::var("HOME") {
-        let p = PathBuf::from(home).join(".acme.sh").join("acme.sh");
-        if p.is_file() {
+    if let Some(home) = home_dir() {
+        let p = home.join(".acme.sh").join("acme.sh");
+        if is_executable_file(&p) {
             return Some(p);
         }
     }
     let root_p = PathBuf::from("/root/.acme.sh/acme.sh");
-    if root_p.is_file() {
+    if is_executable_file(&root_p) {
         return Some(root_p);
     }
     None
@@ -151,7 +155,7 @@ fn is_supported_linux_distro(distro: &str) -> bool {
 
 fn build_docker_hint() -> (bool, String) {
     if cfg!(target_os = "windows") {
-        let has_winget = run_capture("winget", &["--version"]).is_some();
+        let has_winget = resolve_winget_binary().is_some();
         (
             has_winget,
             if has_winget {
@@ -161,7 +165,7 @@ fn build_docker_hint() -> (bool, String) {
             },
         )
     } else if cfg!(target_os = "macos") {
-        let has_brew = run_capture("brew", &["--version"]).is_some();
+        let has_brew = resolve_brew_binary().is_some();
         (
             has_brew,
             if has_brew {
@@ -200,7 +204,7 @@ fn build_compose_hint() -> (bool, String) {
 
 fn build_git_hint() -> (bool, String) {
     if cfg!(target_os = "windows") {
-        let has_winget = run_capture("winget", &["--version"]).is_some();
+        let has_winget = resolve_winget_binary().is_some();
         (
             has_winget,
             if has_winget {
@@ -235,10 +239,11 @@ fn run_linux_privileged(script: &str) -> Result<(), String> {
         }
     };
 
+    let has_gui = std::env::var_os("DISPLAY").is_some()
+        || std::env::var_os("WAYLAND_DISPLAY").is_some();
     let (cmd, args): (&str, Vec<&str>) = if is_root {
         ("sh", vec!["-c", script])
-    } else if run_capture("which", &["pkexec"]).is_some() && std::env::var_os("DISPLAY").is_some()
-    {
+    } else if find_binary_in_system("pkexec").is_some() && has_gui {
         ("pkexec", vec!["sh", "-c", script])
     } else {
         ("sudo", vec!["sh", "-c", script])
@@ -269,7 +274,7 @@ where
 {
     match target {
         "docker" => {
-            if run_capture("docker", &["--version"]).is_none() {
+            if resolve_docker_binary().is_none() {
                 install_docker_binary(&emit)?;
             }
             launch_docker(&emit)
@@ -294,7 +299,7 @@ where
     });
 
     if cfg!(target_os = "windows") {
-        let out = Command::new("winget")
+        let out = winget_command()
             .args([
                 "install",
                 "--id",
@@ -315,7 +320,7 @@ where
             ));
         }
     } else if cfg!(target_os = "macos") {
-        let out = Command::new("brew")
+        let out = brew_command()
             .args(["install", "--cask", "docker"])
             .output()
             .map_err(|e| format!("اجرای brew ناموفق بود: {}", e))?;
@@ -384,15 +389,17 @@ pub fn launch_docker<F>(emit: &F) -> Result<String, String>
 where
     F: Fn(ProgressEvent),
 {
-    let (already_running, _) = check_docker_daemon_running();
-    if already_running {
-        emit(ProgressEvent {
-            step: "prereq-docker".into(),
-            percent: 100,
-            level: "info".into(),
-            message: "Docker از قبل فعال و آماده است.".into(),
-        });
-        return Ok("Docker فعال است.".into());
+    if let Some(bin) = resolve_docker_binary() {
+        let (already_running, _, _) = check_docker_daemon_running(&bin);
+        if already_running {
+            emit(ProgressEvent {
+                step: "prereq-docker".into(),
+                percent: 100,
+                level: "info".into(),
+                message: "Docker از قبل فعال و آماده است.".into(),
+            });
+            return Ok("Docker فعال است.".into());
+        }
     }
 
     emit(ProgressEvent {
@@ -408,7 +415,7 @@ where
                 .spawn()
                 .map_err(|e| format!("اجرای Docker Desktop ناموفق بود: {}", e))?;
         } else {
-            let _ = Command::new("docker").args(["desktop", "start"]).spawn();
+            let _ = docker_command().args(["desktop", "start"]).spawn();
         }
     } else if cfg!(target_os = "macos") {
         let out = Command::new("open")
@@ -424,18 +431,20 @@ where
 
     let start = Instant::now();
     while start.elapsed() < Duration::from_secs(45) {
-        let (ok, perm) = check_docker_daemon_running();
-        if ok {
-            emit(ProgressEvent {
-                step: "prereq-docker".into(),
-                percent: 100,
-                level: "info".into(),
-                message: "Docker با موفقیت راه‌اندازی شد و آماده است.".into(),
-            });
-            return Ok("Docker راه‌اندازی شد و آماده است.".into());
-        }
-        if let Some(p) = perm {
-            return Err(p);
+        if let Some(bin) = resolve_docker_binary() {
+            let (ok, perm, _) = check_docker_daemon_running(&bin);
+            if ok {
+                emit(ProgressEvent {
+                    step: "prereq-docker".into(),
+                    percent: 100,
+                    level: "info".into(),
+                    message: "Docker با موفقیت راه‌اندازی شد و آماده است.".into(),
+                });
+                return Ok("Docker راه‌اندازی شد و آماده است.".into());
+            }
+            if let Some(p) = perm {
+                return Err(p);
+            }
         }
         std::thread::sleep(Duration::from_secs(2));
     }
@@ -448,7 +457,7 @@ where
     F: Fn(ProgressEvent),
 {
     if cfg!(target_os = "windows") || cfg!(target_os = "macos") {
-        if run_capture("docker", &["--version"]).is_none() {
+        if resolve_docker_binary().is_none() {
             install_docker_binary(emit)?;
         }
         return launch_docker(emit);
@@ -494,7 +503,7 @@ where
     });
 
     if cfg!(target_os = "windows") {
-        let out = Command::new("winget")
+        let out = winget_command()
             .args([
                 "install",
                 "--id",
@@ -512,8 +521,8 @@ where
             ));
         }
     } else if cfg!(target_os = "macos") {
-        if run_capture("brew", &["--version"]).is_some() {
-            let out = Command::new("brew")
+        if resolve_brew_binary().is_some() {
+            let out = brew_command()
                 .args(["install", "git"])
                 .output()
                 .map_err(|e| format!("اجرای brew ناموفق بود: {}", e))?;

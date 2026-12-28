@@ -2,11 +2,11 @@ use crate::backup::run_backup;
 use crate::docker::{env_file_path, pull_or_build_and_up, wait_for_health};
 use crate::models::{ProgressEvent, UpdateApplyResult, UpdateCheckResult};
 use crate::secrets::EnvFile;
+use crate::tools::git_async_command;
 use crate::DEFAULT_GITHUB_REPO_API;
 use anyhow::{bail, Context, Result};
 use std::path::Path;
 use std::time::Duration;
-use tokio::process::Command;
 
 pub async fn clone_repository(repo_url: &str, destination: &str) -> Result<()> {
     let dest = Path::new(destination);
@@ -16,7 +16,7 @@ pub async fn clone_repository(repo_url: &str, destination: &str) -> Result<()> {
     if let Some(parent) = dest.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    let out = Command::new("git")
+    let out = git_async_command()
         .args(["clone", "--branch", "master", repo_url, destination])
         .output()
         .await
@@ -31,7 +31,7 @@ pub async fn clone_repository(repo_url: &str, destination: &str) -> Result<()> {
 }
 
 async fn git_capture(project_path: &str, args: &[&str]) -> Option<String> {
-    let out = Command::new("git")
+    let out = git_async_command()
         .current_dir(project_path)
         .args(args)
         .output()
@@ -187,7 +187,7 @@ where
         message: "در حال دریافت آخرین تغییرات از مخزن Git...".into(),
     });
 
-    let fetch_out = Command::new("git")
+    let fetch_out = git_async_command()
         .current_dir(project_path)
         .args(["fetch", "--tags", "origin"])
         .output()
@@ -200,13 +200,13 @@ where
     }
 
     let checkout_res = if let Some(r) = target_ref.map(str::trim).filter(|s| !s.is_empty() && !s.starts_with("master@")) {
-        Command::new("git")
+        git_async_command()
             .current_dir(project_path)
             .args(["checkout", r])
             .output()
             .await?
     } else {
-        Command::new("git")
+        git_async_command()
             .current_dir(project_path)
             .args(["pull", "--ff-only", "origin", "master"])
             .output()
@@ -277,7 +277,7 @@ where
         message: format!("در حال بازگشت کد به {}...", target),
     });
 
-    let out = Command::new("git")
+    let out = git_async_command()
         .current_dir(project_path)
         .args(["checkout", target])
         .output()

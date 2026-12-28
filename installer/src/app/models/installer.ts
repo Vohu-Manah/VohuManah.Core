@@ -26,11 +26,14 @@ export interface SystemInfo {
 
 export interface PrereqStatus {
   dockerInstalled: boolean;
+  dockerBinary: string | null;
   dockerVersion: string | null;
   dockerRunning: boolean;
+  daemonError: string | null;
   composeV2Installed: boolean;
   composeVersion: string | null;
   gitInstalled: boolean;
+  gitBinary: string | null;
   gitVersion: string | null;
   acmeShInstalled: boolean;
   acmeShPath: string | null;

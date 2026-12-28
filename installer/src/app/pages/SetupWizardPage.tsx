@@ -18,6 +18,7 @@ import {
   TextInput,
   ThemeIcon,
   Title,
+  Tooltip,
 } from '@mantine/core';
 import {
   IconAlertTriangle,
@@ -65,11 +66,22 @@ export function SetupWizardPage({ config, setConfig, systemInfo }: SetupWizardPa
   const [logs, setLogs] = useState<ProgressEvent[]>([]);
   const [report, setReport] = useState<InstallReport | null>(null);
 
-  const runPrereqCheck = async () => {
+  const runPrereqCheck = async (manual = false) => {
     setCheckingPrereqs(true);
     try {
       const status = await installerApi.checkPrereqs();
       setPrereqs(status);
+      if (manual) {
+        notifications.show({
+          title: 'بررسی پیش‌نیازها انجام شد',
+          message: status.dockerInstalled
+            ? status.dockerRunning
+              ? 'Docker شناسایی شد و آماده است.'
+              : 'Docker نصب است اما متوقف است.'
+            : 'Docker روی سیستم شناسایی نشد.',
+          color: status.dockerInstalled && status.dockerRunning ? 'teal' : 'orange',
+        });
+      }
     } catch (err) {
       notifications.show({ title: 'خطا در بررسی پیش‌نیازها', message: String(err), color: 'red' });
     } finally {
@@ -218,7 +230,7 @@ export function SetupWizardPage({ config, setConfig, systemInfo }: SetupWizardPa
               variant="light"
               loading={checkingPrereqs}
               leftSection={<IconRefresh size={14} />}
-              onClick={runPrereqCheck}
+              onClick={() => runPrereqCheck(true)}
             >
               بررسی مجدد
             </Button>
@@ -229,6 +241,7 @@ export function SetupWizardPage({ config, setConfig, systemInfo }: SetupWizardPa
               <PrereqTile
                 label="Docker Engine / Desktop"
                 ok={prereqs.dockerInstalled && prereqs.dockerRunning}
+                tooltip={prereqs.dockerBinary ?? undefined}
                 detail={
                   !prereqs.dockerInstalled
                     ? 'نصب نیست'
@@ -298,6 +311,7 @@ export function SetupWizardPage({ config, setConfig, systemInfo }: SetupWizardPa
               <PrereqTile
                 label="Git"
                 ok={prereqs.gitInstalled}
+                tooltip={prereqs.gitBinary ?? undefined}
                 detail={prereqs.gitVersion || 'یافت نشد (برای Clone لازم است)'}
                 action={
                   !prereqs.gitInstalled ? (
@@ -350,7 +364,7 @@ export function SetupWizardPage({ config, setConfig, systemInfo }: SetupWizardPa
           )}
           {prereqs && (!prereqs.dockerInstalled || !prereqs.dockerRunning) && (
             <Alert color="yellow" icon={<IconAlertTriangle size={16} />}>
-              {prereqs.permissionIssue || prereqs.dockerInstallHint}
+              {prereqs.permissionIssue || prereqs.daemonError || prereqs.dockerInstallHint}
             </Alert>
           )}
         </Stack>
@@ -713,11 +727,13 @@ function PrereqTile({
   label,
   ok,
   detail,
+  tooltip,
   action,
 }: {
   label: string;
   ok: boolean;
   detail: string;
+  tooltip?: string;
   action?: ReactNode;
 }) {
   return (
@@ -731,9 +747,17 @@ function PrereqTile({
             <Text size="sm" fw={600}>
               {label}
             </Text>
-            <Text size="xs" c="dimmed" className="ltr-text" truncate>
-              {detail}
-            </Text>
+            {tooltip ? (
+              <Tooltip label={tooltip} withArrow>
+                <Text size="xs" c="dimmed" className="ltr-text" truncate>
+                  {detail}
+                </Text>
+              </Tooltip>
+            ) : (
+              <Text size="xs" c="dimmed" className="ltr-text" truncate>
+                {detail}
+              </Text>
+            )}
           </div>
         </Group>
         {action}

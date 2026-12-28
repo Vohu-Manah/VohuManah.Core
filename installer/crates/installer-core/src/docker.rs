@@ -12,6 +12,7 @@ use crate::system::{
     validate_domain, validate_ip_or_empty,
 };
 use crate::tls::{write_caddyfile_for_config, CaddyMode};
+use crate::tools::docker_async_command;
 use anyhow::{bail, Context, Result};
 use chrono::Utc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -77,7 +78,7 @@ pub fn validate_config(config: &InstallConfig) -> Result<()> {
 }
 
 pub fn build_compose_command(project_path: &str, env: Option<&EnvFile>, enable_https: bool) -> Command {
-    let mut cmd = Command::new("docker");
+    let mut cmd = docker_async_command();
     cmd.current_dir(docker_dir(project_path));
     cmd.args(["compose", "-f", "docker-compose.yml"]);
     if env_file_path(project_path).is_file() {
@@ -747,7 +748,7 @@ pub fn read_project_name(project_path: &str) -> String {
 
 pub async fn list_containers(project_path: &str) -> Result<Vec<ContainerStatus>> {
     let project = read_project_name(project_path);
-    let out = Command::new("docker")
+    let out = docker_async_command()
         .args([
             "ps",
             "-a",
@@ -807,7 +808,7 @@ pub async fn get_container_stats(container_names: &[String]) -> Result<Vec<Conta
     if container_names.is_empty() {
         return Ok(Vec::new());
     }
-    let mut cmd = Command::new("docker");
+    let mut cmd = docker_async_command();
     cmd.args(["stats", "--no-stream", "--format", "{{json .}}"]);
     for n in container_names {
         cmd.arg(n);
@@ -840,7 +841,7 @@ pub async fn get_container_stats(container_names: &[String]) -> Result<Vec<Conta
 
 pub async fn get_volume_usages(project_path: &str) -> Vec<VolumeUsage> {
     let project = read_project_name(project_path);
-    let Ok(out) = Command::new("docker")
+    let Ok(out) = docker_async_command()
         .args(["system", "df", "-v", "--format", "{{json .}}"])
         .output()
         .await
@@ -1086,7 +1087,7 @@ where
             }
             Err(err) => {
                 warnings.push(format!("خطا در docker compose down: {}", err));
-                let ps = Command::new("docker")
+                let ps = docker_async_command()
                     .args([
                         "ps",
                         "-aq",
@@ -1103,7 +1104,7 @@ where
                         .map(String::from)
                         .collect();
                     if !ids.is_empty() {
-                        let mut rm = Command::new("docker");
+                        let mut rm = docker_async_command();
                         rm.arg("rm").arg("-f");
                         for id in &ids {
                             rm.arg(id);

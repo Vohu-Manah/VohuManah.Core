@@ -26,7 +26,7 @@ import {
 } from '@tabler/icons-react';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { notifications } from '@mantine/notifications';
-import type { InstallConfig, SystemInfo } from '@/app/models/installer';
+import type { ContainerStatus, InstallConfig, SystemInfo } from '@/app/models/installer';
 import { installerApi } from '@/app/services/installerApi';
 import { SetupWizardPage } from '@/app/pages/SetupWizardPage';
 import { DashboardPage } from '@/app/pages/DashboardPage';
@@ -46,12 +46,18 @@ const NAV_ITEMS: Array<{ key: TabKey; label: string; icon: typeof IconRocket }> 
   { key: 'settings', label: 'تنظیمات و .env', icon: IconSettings },
 ];
 
+function isServiceReady(containers: ContainerStatus[], service: string): boolean {
+  const found = containers.find((c) => c.service === service);
+  return Boolean(found && found.state === 'running' && found.health === 'healthy');
+}
+
 export default function App() {
   const { colorScheme, toggleColorScheme } = useMantineColorScheme();
   const [activeTab, setActiveTab] = useState<TabKey>('setup');
   const [systemInfo, setSystemInfo] = useState<SystemInfo | null>(null);
   const [config, setConfig] = useState<InstallConfig | null>(null);
   const [httpsActive, setHttpsActive] = useState(false);
+  const [webUiReady, setWebUiReady] = useState(false);
 
   useEffect(() => {
     Promise.all([installerApi.getSystemInfo(), installerApi.getDefaultConfig()])
@@ -78,17 +84,42 @@ export default function App() {
     refreshHttpsFlag();
   }, [refreshHttpsFlag, activeTab]);
 
+  const checkStackReady = useCallback(() => {
+    if (!projectPath) {
+      setWebUiReady(false);
+      return;
+    }
+    installerApi
+      .getMonitor(projectPath)
+      .then((snap) => {
+        const apiOk = isServiceReady(snap.containers, 'web-api');
+        const uiOk = isServiceReady(snap.containers, 'web-ui');
+        setWebUiReady(apiOk && uiOk);
+      })
+      .catch(() => {
+        setWebUiReady(false);
+      });
+  }, [projectPath]);
+
+  useEffect(() => {
+    checkStackReady();
+    if (!projectPath) return;
+    const id = setInterval(checkStackReady, 5000);
+    return () => clearInterval(id);
+  }, [checkStackReady, projectPath, activeTab]);
+
   const localIp = systemInfo?.recommendedLanIp || config?.lanIp || '127.0.0.1';
   const webUiUrl = (() => {
     const port = config?.webUiPort ?? 5002;
     const httpsPort = config?.httpsPort ?? 443;
-    if (httpsActive || (config && config.publishMode !== 'lanHttp')) {
+    if (httpsActive) {
       return httpsPort === 443 ? `https://${localIp}` : `https://${localIp}:${httpsPort}`;
     }
     return `http://${localIp}:${port}`;
   })();
 
   const handleOpenWebUi = async () => {
+    if (!webUiReady) return;
     try {
       await openUrl(webUiUrl);
     } catch (err) {
@@ -103,34 +134,51 @@ export default function App() {
   return (
     <AppShell
       header={{ height: 64 }}
-      navbar={{ width: 250, breakpoint: 'sm' }}
+      navbar={{ width: 240, breakpoint: 'sm' }}
       padding="lg"
     >
       <AppShell.Header>
-        <Group h="100%" px="lg" justify="space-between">
-          <Group gap="sm">
-            <Image src="/vohumanah-logo.png" h={34} w="auto" fit="contain" alt="VohuManah" />
-            <div>
-              <Text fw={700} size="md" lh={1.2}>
+        <Group h="100%" px="md" justify="space-between" wrap="nowrap" gap="sm">
+          <Group gap="sm" wrap="nowrap" style={{ minWidth: 0 }}>
+            <Image
+              src="/vohumanah-logo.png"
+              h={34}
+              w="auto"
+              fit="contain"
+              alt="VohuManah"
+              style={{ flexShrink: 0 }}
+            />
+            <div style={{ minWidth: 0 }}>
+              <Text fw={700} size="md" lh={1.2} truncate>
                 نصب‌کننده وُهُومَنَهْ
               </Text>
-              <Text size="xs" c="dimmed" lh={1.2}>
+              <Text size="xs" c="dimmed" lh={1.2} truncate>
                 مدیریت مولتی‌پلتفرم سامانه کتابخانه دیجیتال
               </Text>
             </div>
           </Group>
-          <Group gap="sm">
-            <Tooltip label={webUiUrl} withArrow>
-              <Button
-                variant="light"
-                size="sm"
-                leftSection={<IconExternalLink size={16} />}
-                onClick={handleOpenWebUi}
-              >
-                باز کردن وب‌اپ ({localIp})
-              </Button>
+          <Group gap="xs" wrap="nowrap" style={{ flexShrink: 0 }}>
+            <Tooltip
+              label={
+                webUiReady
+                  ? webUiUrl
+                  : 'تا زمانی که کانتینرهای برنامه اجرا و سالم نباشند، این دکمه غیرفعال است.'
+              }
+              withArrow
+            >
+              <span>
+                <Button
+                  variant="light"
+                  size="sm"
+                  disabled={!webUiReady}
+                  leftSection={<IconExternalLink size={16} />}
+                  onClick={handleOpenWebUi}
+                >
+                  باز کردن وب‌اپ ({localIp})
+                </Button>
+              </span>
             </Tooltip>
-            <Badge variant="light" color="blue">
+            <Badge variant="light" color="blue" style={{ flexShrink: 0 }}>
               Production · SQL Server 2025
             </Badge>
             <ActionIcon
