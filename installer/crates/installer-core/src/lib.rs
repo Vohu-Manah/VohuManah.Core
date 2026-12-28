@@ -6,6 +6,7 @@ pub mod prereqs;
 pub mod secrets;
 pub mod system;
 pub mod tls;
+pub mod tools;
 pub mod updater;
 
 pub const DEFAULT_REPO_URL: &str = "https://github.com/Vohu-Manah/VohuManah.Core.git";

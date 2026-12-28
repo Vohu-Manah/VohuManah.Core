@@ -206,53 +206,55 @@ export function DashboardPage({ projectPath }: { projectPath: string }) {
         <Title order={4} mb="sm">
           کانتینرها و وضعیت سلامت
         </Title>
-        <Table striped highlightOnHover>
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>سرویس</Table.Th>
-              <Table.Th>نام کانتینر</Table.Th>
-              <Table.Th>وضعیت</Table.Th>
-              <Table.Th>سلامت</Table.Th>
-              <Table.Th>پورت‌ها</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {(snapshot?.containers ?? []).length === 0 ? (
+        <Table.ScrollContainer minWidth={560}>
+          <Table striped highlightOnHover>
+            <Table.Thead>
               <Table.Tr>
-                <Table.Td colSpan={5}>
-                  <Text c="dimmed" ta="center">
-                    کانتینری برای این پروژه یافت نشد.
-                  </Text>
-                </Table.Td>
+                <Table.Th>سرویس</Table.Th>
+                <Table.Th>نام کانتینر</Table.Th>
+                <Table.Th>وضعیت</Table.Th>
+                <Table.Th>سلامت</Table.Th>
+                <Table.Th>پورت‌ها</Table.Th>
               </Table.Tr>
-            ) : (
-              snapshot?.containers.map((c) => (
-                <Table.Tr key={c.name}>
-                  <Table.Td>{c.service}</Table.Td>
-                  <Table.Td className="ltr-text">{c.name}</Table.Td>
-                  <Table.Td className="ltr-text">{c.status}</Table.Td>
-                  <Table.Td>
-                    <Badge
-                      color={
-                        c.health === 'healthy'
-                          ? 'teal'
-                          : c.health === 'starting'
-                            ? 'yellow'
-                            : c.health === 'unhealthy'
-                              ? 'red'
-                              : 'gray'
-                      }
-                      variant="light"
-                    >
-                      {c.health}
-                    </Badge>
+            </Table.Thead>
+            <Table.Tbody>
+              {(snapshot?.containers ?? []).length === 0 ? (
+                <Table.Tr>
+                  <Table.Td colSpan={5}>
+                    <Text c="dimmed" ta="center">
+                      کانتینری برای این پروژه یافت نشد.
+                    </Text>
                   </Table.Td>
-                  <Table.Td className="ltr-text">{c.ports || '-'}</Table.Td>
                 </Table.Tr>
-              ))
-            )}
-          </Table.Tbody>
-        </Table>
+              ) : (
+                snapshot?.containers.map((c) => (
+                  <Table.Tr key={c.name}>
+                    <Table.Td>{c.service}</Table.Td>
+                    <Table.Td className="ltr-text">{c.name}</Table.Td>
+                    <Table.Td className="ltr-text">{c.status}</Table.Td>
+                    <Table.Td>
+                      <Badge
+                        color={
+                          c.health === 'healthy'
+                            ? 'teal'
+                            : c.health === 'starting'
+                              ? 'yellow'
+                              : c.health === 'unhealthy'
+                                ? 'red'
+                                : 'gray'
+                        }
+                        variant="light"
+                      >
+                        {c.health}
+                      </Badge>
+                    </Table.Td>
+                    <Table.Td className="ltr-text">{c.ports || '-'}</Table.Td>
+                  </Table.Tr>
+                ))
+              )}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
       </Card>
 
       <SimpleGrid cols={{ base: 1, lg: 2 }}>
@@ -260,64 +262,68 @@ export function DashboardPage({ projectPath }: { projectPath: string }) {
           <Title order={4} mb="sm">
             مصرف منابع (زنده)
           </Title>
-          <Table striped>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>کانتینر</Table.Th>
-                <Table.Th>CPU</Table.Th>
-                <Table.Th>حافظه</Table.Th>
-                <Table.Th>شبکه</Table.Th>
-                <Table.Th>دیسک</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {(snapshot?.stats ?? []).map((s) => (
-                <Table.Tr key={s.name}>
-                  <Table.Td className="ltr-text">{s.name}</Table.Td>
-                  <Table.Td className="ltr-text">{s.cpuPercent}</Table.Td>
-                  <Table.Td className="ltr-text">
-                    {s.memUsage} ({s.memPercent})
-                  </Table.Td>
-                  <Table.Td className="ltr-text">{s.netIo}</Table.Td>
-                  <Table.Td className="ltr-text">{s.blockIo}</Table.Td>
+          <Table.ScrollContainer minWidth={420}>
+            <Table striped>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>کانتینر</Table.Th>
+                  <Table.Th>CPU</Table.Th>
+                  <Table.Th>حافظه</Table.Th>
+                  <Table.Th>شبکه</Table.Th>
+                  <Table.Th>دیسک</Table.Th>
                 </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
+              </Table.Thead>
+              <Table.Tbody>
+                {(snapshot?.stats ?? []).map((s) => (
+                  <Table.Tr key={s.name}>
+                    <Table.Td className="ltr-text">{s.name}</Table.Td>
+                    <Table.Td className="ltr-text">{s.cpuPercent}</Table.Td>
+                    <Table.Td className="ltr-text">
+                      {s.memUsage} ({s.memPercent})
+                    </Table.Td>
+                    <Table.Td className="ltr-text">{s.netIo}</Table.Td>
+                    <Table.Td className="ltr-text">{s.blockIo}</Table.Td>
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </Table.ScrollContainer>
         </Card>
 
         <Card withBorder padding="md">
           <Title order={4} mb="sm">
             وضعیت حجم‌های ماندگار (Volumes)
           </Title>
-          <Table striped>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>نام Volume</Table.Th>
-                <Table.Th>حجم</Table.Th>
-                <Table.Th>درایور</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {(snapshot?.volumes ?? []).length === 0 ? (
+          <Table.ScrollContainer minWidth={360}>
+            <Table striped>
+              <Table.Thead>
                 <Table.Tr>
-                  <Table.Td colSpan={3}>
-                    <Text c="dimmed" ta="center">
-                      هنوز حجمی ثبت نشده است.
-                    </Text>
-                  </Table.Td>
+                  <Table.Th>نام Volume</Table.Th>
+                  <Table.Th>حجم</Table.Th>
+                  <Table.Th>درایور</Table.Th>
                 </Table.Tr>
-              ) : (
-                snapshot?.volumes.map((v) => (
-                  <Table.Tr key={v.name}>
-                    <Table.Td className="ltr-text">{v.name}</Table.Td>
-                    <Table.Td className="ltr-text">{v.size}</Table.Td>
-                    <Table.Td className="ltr-text">{v.driver}</Table.Td>
+              </Table.Thead>
+              <Table.Tbody>
+                {(snapshot?.volumes ?? []).length === 0 ? (
+                  <Table.Tr>
+                    <Table.Td colSpan={3}>
+                      <Text c="dimmed" ta="center">
+                        هنوز حجمی ثبت نشده است.
+                      </Text>
+                    </Table.Td>
                   </Table.Tr>
-                ))
-              )}
-            </Table.Tbody>
-          </Table>
+                ) : (
+                  snapshot?.volumes.map((v) => (
+                    <Table.Tr key={v.name}>
+                      <Table.Td className="ltr-text">{v.name}</Table.Td>
+                      <Table.Td className="ltr-text">{v.size}</Table.Td>
+                      <Table.Td className="ltr-text">{v.driver}</Table.Td>
+                    </Table.Tr>
+                  ))
+                )}
+              </Table.Tbody>
+            </Table>
+          </Table.ScrollContainer>
         </Card>
       </SimpleGrid>
 

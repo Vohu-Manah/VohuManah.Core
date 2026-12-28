@@ -54,11 +54,14 @@ pub struct SystemInfo {
 #[serde(rename_all = "camelCase")]
 pub struct PrereqStatus {
     pub docker_installed: bool,
+    pub docker_binary: Option<String>,
     pub docker_version: Option<String>,
     pub docker_running: bool,
+    pub daemon_error: Option<String>,
     pub compose_v2_installed: bool,
     pub compose_version: Option<String>,
     pub git_installed: bool,
+    pub git_binary: Option<String>,
     pub git_version: Option<String>,
     pub acme_sh_installed: bool,
     pub acme_sh_path: Option<String>,

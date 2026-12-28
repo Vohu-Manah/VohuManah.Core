@@ -1,13 +1,13 @@
 use crate::docker::env_file_path;
 use crate::models::{BackupResult, ProgressEvent};
 use crate::secrets::{decrypt_bytes, encrypt_bytes, is_encrypted_backup, restrict_file_permissions, EnvFile};
+use crate::tools::docker_async_command;
 use anyhow::{bail, Context, Result};
 use chrono::Utc;
 use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
 use flate2::Compression;
 use std::path::{Path, PathBuf};
-use tokio::process::Command;
 
 pub async fn run_backup<F>(
     project_path: &str,
@@ -63,7 +63,7 @@ where
         db_name.replace(']', "]]"),
         container_bak_path.replace('\'', "''")
     );
-    let out = Command::new("docker")
+    let out = docker_async_command()
         .env("SQLCMDPASSWORD", &sql_password)
         .args([
             "exec",
@@ -99,7 +99,7 @@ where
         message: format!("در حال کپی فایل {} به مسیر انتخابی...", bak_name),
     });
 
-    let cp_out = Command::new("docker")
+    let cp_out = docker_async_command()
         .args([
             "cp",
             &format!("{}:{}", sql_container, container_bak_path),
@@ -299,7 +299,7 @@ where
         level: "info".into(),
         message: "در حال انتقال فایل بکاپ به کانتینر SQL Server...".into(),
     });
-    let cp_out = Command::new("docker")
+    let cp_out = docker_async_command()
         .args([
             "cp",
             &bak_to_restore.to_string_lossy(),
@@ -329,7 +329,7 @@ where
         db = safe_db,
         path = safe_path
     );
-    let out = Command::new("docker")
+    let out = docker_async_command()
         .env("SQLCMDPASSWORD", &sql_password)
         .args([
             "exec",
@@ -349,7 +349,7 @@ where
         .output()
         .await?;
 
-    let _ = Command::new("docker")
+    let _ = docker_async_command()
         .args(["exec", &sql_container, "rm", "-f", &container_restore_path])
         .output()
         .await;
